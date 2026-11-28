@@ -1,307 +1,442 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Percent Sprint</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
-/* Layout: one centered game column; start menu -> 10-question round -> results. Price-tag question card is the focal point. */
-:root{
-  --bg:#eef3f1; --ink:#13241f; --muted:#5a6d66; --card:#ffffff; --line:#cfdad5;
-  --accent:#0e6e6e; --accent-ink:#ffffff; --tag:#ffcf33; --tag-ink:#2a2200;
-  --good:#1b7f3b; --good-bg:#dff3e5; --bad:#b83225; --bad-bg:#fbe4e0;
-  --display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
-  --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0f1b18; --ink:#e7f0ec; --muted:#9fb3ab; --card:#18292540; --line:#2b403a;
-  --accent:#4cc3b8; --accent-ink:#06201d; --tag:#ffcf33; --tag-ink:#2a2200;
-  --good:#6fdc93; --good-bg:#17382444; --bad:#ff8b7d; --bad-bg:#40201b66; color-scheme:dark;}}
-:root[data-theme="dark"]{
-  --bg:#0f1b18; --ink:#e7f0ec; --muted:#9fb3ab; --card:#18292540; --line:#2b403a;
-  --accent:#4cc3b8; --accent-ink:#06201d; --tag:#ffcf33; --tag-ink:#2a2200;
-  --good:#6fdc93; --good-bg:#17382444; --bad:#ff8b7d; --bad-bg:#40201b66; color-scheme:dark;}
-*{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
-  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
-.wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.1}
-h1{font-size:clamp(2.4rem,9vw,3.6rem);font-weight:800;letter-spacing:-.02em}
-h2{font-size:1.6rem;font-weight:800}
-p{margin:0}
-button{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px 22px;font-weight:700;font-size:1.05rem}
-.btn:hover{filter:brightness(1.08)}
-.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.sub{color:var(--muted)}
-.brand{display:inline-block;background:var(--tag);color:var(--tag-ink);font-family:var(--display);font-weight:800;
-  padding:4px 14px 4px 22px;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);font-size:.95rem;letter-spacing:.04em;text-transform:uppercase;align-self:flex-start}
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.skill{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:2px}
-.skill:hover{border-color:var(--accent)}
-.skill b{font-family:var(--display);font-size:1.1rem}
-.skill span{color:var(--muted);font-size:.9rem}
-.skill.mixed{grid-column:1/-1;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.skill.mixed span{color:inherit;opacity:.85}
-.hud{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.hud .stat{display:flex;flex-direction:column;line-height:1.1}
-.hud .stat small{color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-size:.7rem}
-.hud .stat strong{font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums}
-.lives{display:flex;gap:4px;font-size:1.6rem;line-height:1}
-.lives .on{color:var(--bad)} .lives .off{color:var(--line)}
-.dots{display:flex;gap:6px}
-.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}
-.dots i.done{background:var(--good)} .dots i.miss{background:var(--bad)} .dots i.now{background:var(--accent)}
-.tagcard{background:var(--tag);color:var(--tag-ink);border-radius:14px;padding:22px 22px 22px 56px;position:relative;
-  box-shadow:0 2px 0 rgba(0,0,0,.15)}
-.tagcard::before{content:"";position:absolute;left:20px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;
-  background:var(--bg);box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
-.tagcard .kind{font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
-.tagcard .q{font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,5vw,1.75rem);line-height:1.25;margin-top:6px;text-wrap:pretty}
-.answer{display:flex;gap:10px;flex-wrap:wrap}
-.field{flex:1 1 160px;min-width:0;display:flex;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:0 14px}
-.field:focus-within{border-color:var(--accent)}
-.field span{color:var(--muted);font-weight:700;font-size:1.2rem}
-.field input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:1.4rem;font-weight:700;padding:12px 6px;outline:none;font-variant-numeric:tabular-nums}
-.field.shake{animation:shake .35s}
-@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.hint{background:transparent;border:0;color:var(--accent);font-weight:700;text-decoration:underline;padding:6px 0}
-.note{background:var(--card);border:2px dashed var(--line);border-radius:10px;padding:10px 14px}
-.fb{border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
-.fb.good{background:var(--good-bg);border:2px solid var(--good)}
-.fb.bad{background:var(--bad-bg);border:2px solid var(--bad)}
-.fb h3{font-size:1.3rem}
-.fb.good h3{color:var(--good)} .fb.bad h3{color:var(--bad)}
-.work{font-variant-numeric:tabular-nums}
-.big{font-family:var(--display);font-weight:800;font-size:clamp(3rem,14vw,5rem);line-height:1;font-variant-numeric:tabular-nums}
-.rank{display:inline-block;background:var(--tag);color:var(--tag-ink);font-family:var(--display);font-weight:800;padding:4px 14px;border-radius:8px}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-th{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.scroll{overflow-x:auto}
-@media (prefers-reduced-motion:reduce){.field.shake{animation:none}}
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #1f2540;
+    --muted: #6b7394;
+    --accent: #4f46e5;
+    --accent-dark: #3730a3;
+    --good: #16a34a;
+    --bad: #dc2626;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .app {
+    width: 100%;
+    max-width: 560px;
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(31, 37, 64, 0.12);
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  h1 { margin: 0 0 4px; font-size: 2rem; text-align: center; color: var(--accent); }
+  .sub { text-align: center; color: var(--muted); margin: 0 0 20px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .btn {
+    font: inherit;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    padding: 14px 20px;
+    background: var(--accent);
+    color: #fff;
+    transition: transform .08s, background .15s;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .btn:active { transform: scale(0.97); }
+  .btn.big { width: 100%; font-size: 1.4rem; padding: 18px; }
+
+  .rules { background: #eef0fb; border-radius: 12px; padding: 14px 18px; margin: 0 0 20px; line-height: 1.6; }
+  .rules b { color: var(--accent-dark); }
+  .best { text-align: center; color: var(--muted); margin-top: 14px; font-weight: 700; }
+
+  /* HUD */
+  .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; }
+  .hud .pill { background: #eef0fb; border-radius: 999px; padding: 6px 14px; }
+  .hud .time { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+  .hud .time.low { color: var(--bad); }
+  .bar { height: 10px; background: #e6e9f5; border-radius: 999px; overflow: hidden; margin-bottom: 22px; }
+  .bar > div { height: 100%; width: 100%; background: var(--accent); transition: width .25s linear, background .3s; }
+  .bar > div.low { background: var(--bad); }
+
+  .problem {
+    text-align: center;
+    font-size: clamp(2rem, 8vw, 3rem);
+    font-weight: 800;
+    margin: 10px 0 20px;
+    letter-spacing: 0.5px;
+  }
+  .problem .pct { color: var(--accent); }
+
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .choice {
+    font: inherit;
+    font-size: 1.8rem;
+    font-weight: 800;
+    padding: 18px 8px;
+    background: #fff;
+    color: var(--ink);
+    border: 3px solid #d9ddf0;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform .08s, border-color .15s, background .15s;
+  }
+  .choice:hover { border-color: var(--accent); background: #f5f6ff; }
+  .choice:active { transform: scale(0.96); }
+
+  .or { text-align: center; color: var(--muted); font-weight: 700; margin: 4px 0 10px; font-size: .9rem; }
+  .fill { display: flex; gap: 10px; }
+  .fill input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 1.6rem;
+    font-weight: 700;
+    padding: 12px 14px;
+    border: 3px solid #d9ddf0;
+    border-radius: 14px;
+    text-align: center;
+  }
+  .fill input:focus { outline: none; border-color: var(--accent); }
+
+  .feedback {
+    min-height: 48px;
+    margin-top: 16px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .feedback.good { background: #e7f8ed; color: var(--good); }
+  .feedback.bad { background: #fdeaea; color: var(--bad); }
+
+  .flash-good { animation: flashGood .35s; }
+  .flash-bad  { animation: flashBad .4s; }
+  @keyframes flashGood { 0% { background: #d6f5e0; } 100% { background: var(--card); } }
+  @keyframes flashBad  { 0% { background: #fbd5d5; } 100% { background: var(--card); } }
+
+  /* Results */
+  .final { text-align: center; }
+  .final .big-score { font-size: 5rem; font-weight: 900; color: var(--accent); line-height: 1; }
+  .final .label { color: var(--muted); font-weight: 700; margin-bottom: 14px; }
+  .stats { display: flex; gap: 10px; justify-content: center; margin: 16px 0; flex-wrap: wrap; }
+  .stat { background: #eef0fb; border-radius: 12px; padding: 10px 16px; min-width: 100px; }
+  .stat b { display: block; font-size: 1.4rem; }
+  .stat span { color: var(--muted); font-size: .85rem; font-weight: 700; }
+  .newbest { color: var(--warn); font-weight: 900; font-size: 1.3rem; margin: 6px 0; }
+  .missed { text-align: left; background: #fdf3f3; border-radius: 12px; padding: 12px 16px; margin: 16px 0; max-height: 180px; overflow-y: auto; }
+  .missed h3 { margin: 0 0 6px; font-size: 1rem; color: var(--bad); }
+  .missed div { padding: 3px 0; font-size: 1rem; }
+  .missed small { color: var(--muted); }
+
+  @media (max-width: 420px) {
+    .app { padding: 16px; }
+    .choice { font-size: 1.5rem; padding: 14px 6px; }
+  }
 </style>
+</head>
+<body>
+<div class="app">
 
-<div class="wrap">
   <!-- START -->
-  <section id="start" class="wrap" style="gap:18px">
-    <span class="brand">7th Grade Math</span>
+  <div id="start" class="screen active">
     <h1>Percent Sprint</h1>
-    <p class="sub">Ten questions per round. You get three lives, so a wrong answer costs one. Keep a streak going for bonus points. Grab a pencil and scratch paper; no calculator needed, every number is friendly.</p>
-    <p id="best" class="sub"></p>
-    <div class="menu" id="menu"></div>
-  </section>
-
-  <!-- PLAY -->
-  <section id="play" class="wrap" hidden>
-    <div class="hud">
-      <div class="stat"><small>Score</small><strong id="score">0</strong></div>
-      <div class="stat"><small>Streak</small><strong id="streak">0</strong></div>
-      <div class="stat"><small>Question</small><strong id="qnum">1/10</strong></div>
-      <div class="lives" id="lives" aria-label="Lives left"></div>
+    <p class="sub">How many can you get in 90 seconds?</p>
+    <div class="rules">
+      Find the percent of each number <b>in your head</b>.<br>
+      Tap an answer button <b>or</b> type your answer and press <b>Enter</b>.<br>
+      Each correct answer is <b>1 point</b>. Wrong answers just move on, so keep going!
     </div>
-    <div class="dots" id="dots"></div>
-    <div class="tagcard"><div class="kind" id="kind"></div><div class="q" id="question"></div></div>
-    <form class="answer" id="form" autocomplete="off">
-      <label class="field" id="field"><span id="pre"></span><input id="ans" type="text" inputmode="decimal" aria-label="Your answer"><span id="post"></span></label>
-      <button class="btn" id="check" type="submit">Check</button>
-    </form>
-    <div class="row"><button class="hint" id="hintBtn" type="button">Show a hint (-5 points)</button><span class="sub" id="fmtNote"></span></div>
-    <div class="note" id="hint" hidden></div>
-    <div id="fb" aria-live="polite"></div>
-    <div class="row"><button class="btn" id="next" hidden>Next question</button><button class="btn ghost" id="quit" type="button">Quit round</button></div>
-  </section>
+    <button class="btn big" id="startBtn">Start!</button>
+    <div class="best" id="bestLine"></div>
+  </div>
 
-  <!-- END -->
-  <section id="end" class="wrap" hidden>
-    <span class="brand" id="endTitle">Round over</span>
-    <div class="big" id="finalScore">0</div>
-    <div class="row"><span class="rank" id="rank"></span><span class="sub" id="endNote"></span></div>
-    <div class="scroll"><table><thead><tr><th>Skill</th><th>Correct</th></tr></thead><tbody id="breakdown"></tbody></table></div>
-    <div class="row"><button class="btn" id="again">Play again</button><button class="btn ghost" id="menuBtn">Change skill</button></div>
-  </section>
+  <!-- GAME -->
+  <div id="game" class="screen">
+    <div class="hud">
+      <div class="pill">Score: <span id="score">0</span></div>
+      <div class="pill">Streak: <span id="streak">0</span></div>
+      <div class="pill time" id="time">1:30</div>
+    </div>
+    <div class="bar"><div id="barFill"></div></div>
+
+    <div class="problem" id="problem"></div>
+
+    <div class="choices" id="choices"></div>
+    <div class="or">or type it in</div>
+    <form class="fill" id="fillForm" autocomplete="off">
+      <input id="answer" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Your answer" autocomplete="off">
+      <button class="btn" type="submit">Go</button>
+    </form>
+
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results" class="screen">
+    <div class="final">
+      <h1>Time's up!</h1>
+      <div class="big-score" id="finalScore">0</div>
+      <div class="label">correct answers</div>
+      <div class="newbest" id="newBest" style="display:none">New personal best!</div>
+      <div class="stats">
+        <div class="stat"><b id="finalAcc">0%</b><span>Accuracy</span></div>
+        <div class="stat"><b id="finalAttempts">0</b><span>Attempted</span></div>
+        <div class="stat"><b id="finalStreak">0</b><span>Best streak</span></div>
+      </div>
+      <div class="missed" id="missed" style="display:none"></div>
+      <button class="btn big" id="againBtn">Play Again</button>
+      <div class="best" id="bestLine2"></div>
+    </div>
+  </div>
+
 </div>
 
 <script>
-(function(){
-  var pick=function(a){return a[Math.floor(Math.random()*a.length)]};
-  var r2=function(n){return Math.round(n*100)/100};
-  var money=function(n){n=r2(n);return '$'+(Number.isInteger(n)?n:n.toFixed(2))};
-  var num=function(n){return String(r2(n))};
+(function () {
+  var DURATION = 90;
+  var PERCENTS = [10, 20, 25, 40, 50, 60, 70, 80, 100, 110, 120, 150, 200, 300];
 
-  var SKILLS={
-    of:{name:'Percent of a number',desc:'Find 15% of 80',gen:function(){
-      var p=pick([5,10,15,20,25,30,40,60,75]),n=pick([20,40,60,80,120,160,200,240,300,400]);
-      return {q:'What is '+p+'% of '+n+'?',a:p*n/100,unit:'',
-        hint:'Turn '+p+'% into a decimal ('+p/100+') and multiply, or find 10% first and build up.',
-        why:p+'% = '+p/100+', and '+p/100+' × '+n+' = '+num(p*n/100)+'.'};}},
-    convert:{name:'Fractions, decimals, percents',desc:'Switch between all three',gen:function(){
-      var t=pick([0,1,2]);
-      if(t===0){var d=pick([0.07,0.35,0.6,0.08,0.45,0.9,0.125,0.04,0.72,1.2]);
-        return {q:'Write '+d+' as a percent.',a:r2(d*100),unit:'%',hint:'Move the decimal point two places to the right.',why:d+' × 100 = '+num(d*100)+'%.'};}
-      if(t===1){var den=pick([2,4,5,8,10,20,25]),nu=1+Math.floor(Math.random()*(den-1));
-        return {q:'Write '+nu+'/'+den+' as a percent.',a:r2(nu/den*100),unit:'%',hint:'Divide '+nu+' by '+den+' to get a decimal, then multiply by 100.',why:nu+' ÷ '+den+' = '+num(nu/den)+', and × 100 = '+num(nu/den*100)+'%.'};}
-      var p=pick([6,15,40,3,85,50,110,9,72]);
-      return {q:'Write '+p+'% as a decimal.',a:r2(p/100),unit:'',hint:'Move the decimal point two places to the left.',why:p+' ÷ 100 = '+num(p/100)+'.'};}},
-    discount:{name:'Sales and discounts',desc:'Sale price and savings',gen:function(){
-      var pr=pick([20,40,60,80,120,150,200,250]),p=pick([10,15,20,25,30,40,50]),save=pr*p/100;
-      if(Math.random()<.5) return {q:'A jacket costs '+money(pr)+' and is '+p+'% off. How much do you save?',a:save,unit:'$',
-        hint:'Find '+p+'% of '+money(pr)+'.',why:p+'% of '+money(pr)+' = '+money(save)+'.'};
-      return {q:'A jacket costs '+money(pr)+' and is '+p+'% off. What is the sale price?',a:pr-save,unit:'$',
-        hint:'Find the discount first, then subtract it. Or multiply by '+(100-p)+'% since you pay that part.',
-        why:'Discount: '+p+'% of '+money(pr)+' = '+money(save)+'. Sale price: '+money(pr)+' − '+money(save)+' = '+money(pr-save)+'.'};}},
-    taxtip:{name:'Tax and tips',desc:'Total cost with extras',gen:function(){
-      var pr=pick([20,30,45,50,60,80,100,120,150,200]);
-      if(Math.random()<.5){var r=pick([5,6,8,10]),tx=pr*r/100;
-        return {q:'Your game costs '+money(pr)+' and sales tax is '+r+'%. What is the total?',a:pr+tx,unit:'$',
-          hint:'Find the tax with '+r+'% of '+money(pr)+', then add it on.',why:'Tax: '+money(tx)+'. Total: '+money(pr)+' + '+money(tx)+' = '+money(pr+tx)+'.'};}
-      var t=pick([10,15,18,20]),tp=pr*t/100;
-      return {q:'Dinner costs '+money(pr)+'. You leave a '+t+'% tip. How much is the tip?',a:tp,unit:'$',
-        hint:'Find '+t+'% of '+money(pr)+'.',why:t+'% of '+money(pr)+' = '+money(tp)+'.'};}},
-    change:{name:'Percent change',desc:'Increase and decrease',gen:function(){
-      var old=pick([20,40,50,80,100,200,250]),p=pick([10,20,25,50,5,15,30,40]),up=Math.random()<.5,nw=old*(up?1+p/100:1-p/100);
-      return {q:'A price goes from '+money(old)+' to '+money(nw)+'. What is the percent '+(up?'increase':'decrease')+'?',a:p,unit:'%',
-        hint:'Change = '+money(Math.abs(nw-old))+'. Divide the change by the ORIGINAL amount, then multiply by 100.',
-        why:'Change = '+money(Math.abs(nw-old))+'. '+num(Math.abs(nw-old))+' ÷ '+old+' = '+p/100+', which is '+p+'%.'};}},
-    whole:{name:'Find the part or whole',desc:'What percent? What number?',gen:function(){
-      var w=pick([20,40,60,80,100,120,200,250]),p=pick([10,20,25,30,40,50,60,75]),part=w*p/100;
-      if(Math.random()<.5) return {q:part+' is '+p+'% of what number?',a:w,unit:'',
-        hint:'Divide the part by the percent written as a decimal: '+part+' ÷ '+p/100+'.',why:part+' ÷ '+p/100+' = '+w+'.'};
-      return {q:'What percent of '+w+' is '+part+'?',a:p,unit:'%',
-        hint:'Divide the part by the whole, then multiply by 100.',why:part+' ÷ '+w+' = '+p/100+', which is '+p+'%.'};}},
-    interest:{name:'Simple interest',desc:'I = P × r × t',gen:function(){
-      var P=pick([100,200,300,400,500,800,1000]),r=pick([2,3,4,5,6,8]),t=pick([1,2,3,4,5]),I=P*r*t/100;
-      return {q:'You deposit '+money(P)+' at '+r+'% simple interest per year. How much interest do you earn in '+t+' year'+(t>1?'s':'')+'?',a:I,unit:'$',
-        hint:'Use I = P × r × t, with r as a decimal ('+r/100+').',why:'I = '+P+' × '+r/100+' × '+t+' = '+money(I)+'.'};}},
-    markup:{name:'Markup',desc:'Store cost to selling price',gen:function(){
-      var c=pick([20,40,50,60,80,100,120,200]),p=pick([10,20,25,30,40,50,60,75,100]),m=c*p/100,t=pick([0,1,2]);
-      if(t===0) return {q:'A store buys a skateboard for '+money(c)+' and marks it up '+p+'%. What is the selling price?',a:c+m,unit:'$',
-        hint:'Markup is a percent of the store\'s cost. Find '+p+'% of '+money(c)+', then add it to the cost.',
-        why:'Markup: '+p+'% of '+money(c)+' = '+money(m)+'. Selling price: '+money(c)+' + '+money(m)+' = '+money(c+m)+'.'};
-      if(t===1) return {q:'A shop pays '+money(c)+' for a backpack and marks it up '+p+'%. How much is the markup in dollars?',a:m,unit:'$',
-        hint:'Find '+p+'% of the cost, '+money(c)+'.',why:p+'% of '+money(c)+' = '+money(m)+'.'};
-      return {q:'A store buys a hoodie for '+money(c)+' and sells it for '+money(c+m)+'. What is the percent markup?',a:p,unit:'%',
-        hint:'Markup = '+money(m)+'. Divide the markup by the store\'s COST, then multiply by 100.',
-        why:'Markup = '+money(c+m)+' − '+money(c)+' = '+money(m)+'. '+num(m)+' ÷ '+c+' = '+p/100+', which is '+p+'%.'};}}
-  };
-  var ORDER=['of','convert','discount','taxtip','change','whole','interest','markup'];
-  var ROUND=10,LIVES=3;
+  // The base number must be a multiple of this so the answer is a whole number.
+  // Every number is a multiple of 10. The one exception is 25%, which needs
+  // multiples of 20 (25% of 10 would be 2.5, not a whole number).
+  var STEP = { 10: 10, 20: 10, 25: 20, 40: 10, 50: 10, 60: 10, 70: 10, 80: 10, 100: 10, 110: 10, 120: 10, 150: 10, 200: 10, 300: 10 };
+  // Largest number used for each percent, so the math stays manageable.
+  var MAXBASE = { 10: 200, 20: 150, 25: 120, 40: 100, 50: 200, 60: 100, 70: 100, 80: 100, 100: 100, 110: 100, 120: 100, 150: 100, 200: 100, 300: 100 };
+  var MINBASE = 10;
 
-  var $=function(id){return document.getElementById(id)};
-  var S={mode:'mixed',i:0,score:0,streak:0,lives:LIVES,q:null,locked:false,hinted:false,hist:[],results:[],tally:{}};
+  var $ = function (id) { return document.getElementById(id); };
+  var screens = { start: $('start'), game: $('game'), results: $('results') };
 
-  function best(k){try{return Number(localStorage.getItem('pct-best-'+k))||0}catch(e){return 0}}
-  function saveBest(k,v){try{localStorage.setItem('pct-best-'+k,String(v))}catch(e){}}
+  var state = {};
+  var timerId = null;
 
-  function buildMenu(){
-    var m=$('menu');m.innerHTML='';
-    var mk=function(key,name,desc,cls){
-      var b=document.createElement('button');b.className='skill '+(cls||'');
-      b.innerHTML='<b></b><span></span>';b.firstChild.textContent=name;b.lastChild.textContent=desc+(best(key)?'  ·  Best '+best(key):'');
-      b.onclick=function(){startRound(key)};m.appendChild(b);};
-    mk('mixed','Mixed challenge','All eight skills, shuffled together','mixed');
-    ORDER.forEach(function(k){mk(k,SKILLS[k].name,SKILLS[k].desc)});
+  function show(name) {
+    for (var k in screens) screens[k].classList.toggle('active', k === name);
   }
 
-  function show(id){['start','play','end'].forEach(function(s){$(s).hidden=s!==id});window.scrollTo(0,0)}
-
-  function startRound(mode){
-    S.mode=mode;S.i=0;S.score=0;S.streak=0;S.lives=LIVES;S.results=[];S.tally={};
-    // Mixed rounds cycle through a shuffled skill list so every skill appears.
-    S.queue=[];
-    for(var n=0;n<ROUND;n++) S.queue.push(mode==='mixed'?null:mode);
-    if(mode==='mixed'){var pool=ORDER.slice().sort(function(){return Math.random()-.5});
-      for(var j=0;j<ROUND;j++)S.queue[j]=pool[j%pool.length];}
-    S.seen={};
-    show('play');nextQ();
-  }
-
-  function render(){
-    $('score').textContent=S.score;$('streak').textContent=S.streak;
-    $('qnum').textContent=(S.i+1)+'/'+ROUND;
-    var l='';for(var i=0;i<LIVES;i++)l+='<span class="'+(i<S.lives?'on':'off')+'">&#9829;</span>';
-    $('lives').innerHTML=l;
-    var d='';for(var k=0;k<ROUND;k++){var c=k<S.results.length?(S.results[k]?'done':'miss'):(k===S.i?'now':'');d+='<i class="'+c+'"></i>'}
-    $('dots').innerHTML=d;
-  }
-
-  function nextQ(){
-    var key=S.queue[S.i],q,tries=0;
-    do{q=SKILLS[key].gen();tries++}while(S.seen[q.q]&&tries<20);
-    S.seen[q.q]=1;q.skill=key;S.q=q;S.locked=false;S.hinted=false;
-    $('kind').textContent=SKILLS[key].name;$('question').textContent=q.q;
-    $('pre').textContent=q.unit==='$'?'$':'';$('post').textContent=q.unit==='%'?'%':'';
-    $('fmtNote').textContent=q.unit==='$'?'Use dollars and cents if needed.':'';
-    $('ans').value='';$('ans').disabled=false;$('check').disabled=false;
-    $('hint').hidden=true;$('hintBtn').hidden=false;$('fb').innerHTML='';$('next').hidden=true;
-    render();$('ans').focus();
-  }
-
-  function parse(s){s=String(s).replace(/[$,%\s]/g,'');if(s===''||isNaN(Number(s)))return NaN;return Number(s)}
-
-  function fmtAns(q){return q.unit==='$'?money(q.a):num(q.a)+(q.unit==='%'?'%':'')}
-
-  $('hintBtn').onclick=function(){
-    if(S.locked||S.hinted)return;S.hinted=true;
-    $('hint').textContent=S.q.hint;$('hint').hidden=false;$('hintBtn').hidden=true;
-  };
-
-  $('form').onsubmit=function(e){
-    e.preventDefault();
-    if(S.locked)return;
-    var v=parse($('ans').value);
-    if(isNaN(v)){var f=$('field');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');
-      $('fb').innerHTML='<div class="note">Type a number to answer, like 12 or 12.50.</div>';return;}
-    S.locked=true;$('ans').disabled=true;$('check').disabled=true;$('hintBtn').hidden=true;
-    var ok=Math.abs(v-S.q.a)<0.006;
-    var t=S.tally[S.q.skill]||(S.tally[S.q.skill]={c:0,n:0});t.n++;
-    var fb=$('fb'),html;
-    if(ok){
-      S.streak++;t.c++;
-      var bonus=Math.min(S.streak-1,5)*10,gain=100+bonus-(S.hinted?5:0);S.score+=gain;
-      html='<div class="fb good"><h3>Correct! +'+gain+'</h3><div class="work">'+esc(S.q.why)+'</div>'+
-        (bonus?'<div class="sub">Streak bonus: +'+bonus+'</div>':'')+'</div>';
-    }else{
-      S.streak=0;S.lives--;
-      html='<div class="fb bad"><h3>Not quite. The answer is '+esc(fmtAns(S.q))+'.</h3><div class="work">'+esc(S.q.why)+'</div></div>';
+  function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = randInt(0, i);
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
-    S.results.push(ok);fb.innerHTML=html;render();
-    var over=S.lives<=0||S.i>=ROUND-1;
-    $('next').textContent=over?'See results':'Next question';$('next').hidden=false;$('next').focus();
-  };
+    return arr;
+  }
 
-  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+  // Warm-up: the first EASY_COUNT problems use only these percents,
+  // and the number is always a multiple of 10.
+  var EASY_COUNT = 10;
+  var EASY_PERCENTS = [10, 20, 50];
 
-  $('next').onclick=function(){
-    if(S.lives<=0||S.i>=ROUND-1){finish(false);return}
-    S.i++;nextQ();
-  };
-  $('quit').onclick=function(){finish(true)};
-  document.addEventListener('keydown',function(e){
-    if(e.key==='Enter'&&S.locked&&!$('play').hidden&&document.activeElement!==$('next')){e.preventDefault();$('next').click()}
+  function makeProblem(prev) {
+    var p, base, key;
+    var n = state.made || 0;
+    state.made = n + 1;
+    var easy = n < EASY_COUNT;
+    do {
+      if (easy) {
+        p = EASY_PERCENTS[randInt(0, EASY_PERCENTS.length - 1)];
+        base = 10 * randInt(1, 20); // 10, 20, ... 200
+      } else {
+        p = PERCENTS[randInt(0, PERCENTS.length - 1)];
+        var step = STEP[p];
+        var lo = Math.ceil(MINBASE / step);
+        var hi = Math.floor(MAXBASE[p] / step);
+        base = step * randInt(lo, hi);
+      }
+      key = p + ':' + base;
+    } while (prev && key === prev.key);
+    var answer = base * p / 100;
+    return { pct: p, base: base, answer: answer, key: key, choices: makeChoices(p, base, answer) };
+  }
+
+  function makeChoices(p, base, answer) {
+    var pool = [];
+    // Common mistakes
+    pool.push(answer * 10);                 // decimal slip
+    if (answer % 10 === 0) pool.push(answer / 10);
+    pool.push(base - answer);               // subtracted instead
+    pool.push(base + answer);               // added instead
+    pool.push(base * p / 10);               // used p/10
+    pool.push(answer + STEP[p]);            // off by one "step"
+    pool.push(answer - STEP[p]);
+    pool.push(answer + 10);
+    pool.push(answer - 10);
+    pool.push(answer * 2);
+    pool.push(Math.round(answer / 2));
+    pool.push(answer + 5);
+    pool.push(answer - 5);
+    pool.push(base);
+    var seen = {}; seen[answer] = true;
+    var cleaned = [];
+    shuffle(pool).forEach(function (v) {
+      v = Math.round(v);
+      if (v > 0 && !seen[v]) { seen[v] = true; cleaned.push(v); }
+    });
+    // Prefer distractors near the answer so they feel plausible
+    cleaned.sort(function (a, b) { return Math.abs(a - answer) - Math.abs(b - answer); });
+    var picks = shuffle(cleaned.slice(0, 5)).slice(0, 3);
+    var n = 1;
+    while (picks.length < 3) { // safety net
+      var v = answer + n * 10;
+      if (!seen[v] && v > 0) { seen[v] = true; picks.push(v); }
+      n++;
+    }
+    return shuffle(picks.concat([answer]));
+  }
+
+  function renderProblem() {
+    var pr = state.current;
+    $('problem').innerHTML = '<span class="pct">' + pr.pct + '%</span> of ' + pr.base + ' = ?';
+    var box = $('choices');
+    box.innerHTML = '';
+    pr.choices.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice';
+      b.textContent = c;
+      b.addEventListener('click', function () { submit(c); });
+      box.appendChild(b);
+    });
+    $('answer').value = '';
+    if (!state.isTouch) $('answer').focus();
+  }
+
+  function submit(value) {
+    if (!state.running) return;
+    var pr = state.current;
+    state.attempts++;
+    var ok = (value === pr.answer);
+    var fb = $('feedback');
+    var app = document.querySelector('.app');
+    app.classList.remove('flash-good', 'flash-bad');
+    void app.offsetWidth; // restart animation
+    if (ok) {
+      state.score++;
+      state.streak++;
+      if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+      fb.className = 'feedback good';
+      fb.textContent = 'Correct! ' + pr.pct + '% of ' + pr.base + ' = ' + pr.answer;
+      app.classList.add('flash-good');
+    } else {
+      state.streak = 0;
+      state.missed.push({ pct: pr.pct, base: pr.base, answer: pr.answer, given: value });
+      fb.className = 'feedback bad';
+      fb.textContent = 'Not quite: ' + pr.pct + '% of ' + pr.base + ' = ' + pr.answer;
+      app.classList.add('flash-bad');
+    }
+    $('score').textContent = state.score;
+    $('streak').textContent = state.streak;
+    state.current = makeProblem(pr);
+    renderProblem();
+  }
+
+  function fmtTime(s) {
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function tick() {
+    var elapsed = (Date.now() - state.startTime) / 1000;
+    var left = Math.max(0, DURATION - elapsed);
+    var secs = Math.ceil(left);
+    $('time').textContent = fmtTime(secs);
+    $('time').classList.toggle('low', secs <= 10);
+    var fill = $('barFill');
+    fill.style.width = (left / DURATION * 100) + '%';
+    fill.classList.toggle('low', secs <= 10);
+    if (left <= 0) endGame();
+  }
+
+  function startGame() {
+    state = {
+      score: 0, streak: 0, bestStreak: 0, attempts: 0, missed: [], made: 0,
+      running: true, startTime: Date.now(), current: null,
+      isTouch: ('ontouchstart' in window) || navigator.maxTouchPoints > 0
+    };
+    $('score').textContent = '0';
+    $('streak').textContent = '0';
+    $('feedback').className = 'feedback';
+    $('feedback').textContent = '';
+    show('game');
+    state.current = makeProblem(null);
+    renderProblem();
+    tick();
+    clearInterval(timerId);
+    timerId = setInterval(tick, 200);
+  }
+
+  function getBest() {
+    try { return parseInt(localStorage.getItem('percentSprintBest'), 10) || 0; } catch (e) { return 0; }
+  }
+  function setBest(v) {
+    try { localStorage.setItem('percentSprintBest', String(v)); } catch (e) {}
+  }
+  function bestText() {
+    var b = getBest();
+    return b > 0 ? 'Personal best on this device: ' + b : '';
+  }
+
+  function endGame() {
+    state.running = false;
+    clearInterval(timerId);
+    $('finalScore').textContent = state.score;
+    var acc = state.attempts ? Math.round(state.score / state.attempts * 100) : 0;
+    $('finalAcc').textContent = acc + '%';
+    $('finalAttempts').textContent = state.attempts;
+    $('finalStreak').textContent = state.bestStreak;
+
+    var prevBest = getBest();
+    var isNew = state.score > prevBest && state.score > 0;
+    if (isNew) setBest(state.score);
+    $('newBest').style.display = isNew ? 'block' : 'none';
+
+    var m = $('missed');
+    if (state.missed.length) {
+      var html = '<h3>Review these (' + state.missed.length + ')</h3>';
+      state.missed.slice(0, 30).forEach(function (x) {
+        html += '<div>' + x.pct + '% of ' + x.base + ' = <b>' + x.answer + '</b> <small>(you said ' + x.given + ')</small></div>';
+      });
+      m.innerHTML = html;
+      m.style.display = 'block';
+    } else {
+      m.style.display = 'none';
+    }
+    $('bestLine2').textContent = bestText();
+    show('results');
+  }
+
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+
+  $('fillForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var raw = $('answer').value.trim();
+    if (raw === '' || !/^\d+$/.test(raw)) { $('answer').value = ''; return; }
+    submit(parseInt(raw, 10));
   });
 
-  function finish(quit){
-    var key=S.mode,prev=best(key),rec=S.score>prev&&S.score>0;
-    if(rec)saveBest(key,S.score);
-    var correct=S.results.filter(Boolean).length,won=!quit&&S.lives>0;
-    $('endTitle').textContent=quit?'Round ended':(S.lives<=0?'Out of lives':'Round complete');
-    $('finalScore').textContent=S.score;
-    var rk=S.score>=1100?'Percent Pro':S.score>=800?'Sharp Shopper':S.score>=450?'Getting There':'Keep Practicing';
-    $('rank').textContent=rk;
-    $('endNote').textContent=correct+' of '+S.results.length+' correct'+(rec?'  ·  New best!':prev?'  ·  Best '+prev:'');
-    var rows='';
-    Object.keys(S.tally).forEach(function(k){var t=S.tally[k];
-      rows+='<tr><td>'+esc(SKILLS[k].name)+'</td><td>'+t.c+' of '+t.n+'</td></tr>'});
-    $('breakdown').innerHTML=rows||'<tr><td colspan="2" class="sub">No questions answered.</td></tr>';
-    show('end');
-  }
-  $('again').onclick=function(){startRound(S.mode)};
-  $('menuBtn').onclick=function(){buildMenu();show('start')};
+  // Keep only digits in the typed answer
+  $('answer').addEventListener('input', function () {
+    this.value = this.value.replace(/[^0-9]/g, '');
+  });
 
-  buildMenu();
+  $('bestLine').textContent = bestText();
 })();
 </script>
-
-</body></html>
+</body>
+</html>
