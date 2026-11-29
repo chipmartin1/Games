@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balance Quest</title>
+<style>
+  :root {
+    --bg1: #5b3fd1;
+    --bg2: #2bb3c0;
+    --ink: #20244a;
+    --muted: #6a6f9a;
+    --card: #ffffff;
+    --xcol: #3b82f6;
+    --ccol: #f59e0b;
+    --neg: #e5484d;
+    --good: #2e9e5b;
+    --wood: #8b5e3c;
+    --wood-dark: #6b4529;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    padding: 14px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  .hidden { display: none !important; }
+
+  .panel {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 12px 34px rgba(10,10,60,.3);
+  }
+  h1 { margin: 0; font-size: 2.4rem; color: var(--bg1); text-align: center; }
+  .sub { text-align: center; color: var(--muted); margin: 4px 0 18px; }
+  h2.world { margin: 18px 0 8px; font-size: 1rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .levels { display: flex; flex-wrap: wrap; gap: 10px; }
+  .lvl {
+    font: inherit;
+    width: 78px; padding: 10px 4px;
+    border: 3px solid #dfe3ff; border-radius: 14px;
+    background: #f6f7ff; cursor: pointer;
+    text-align: center;
+  }
+  .lvl:hover { border-color: var(--bg1); background: #fff; }
+  .lvl b { display: block; font-size: 1.4rem; }
+  .lvl span { font-size: .85rem; color: #e0a100; letter-spacing: 1px; }
+
+  /* top bar */
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; color: #fff; }
+  .bar .title { font-weight: 800; font-size: 1.15rem; text-align: center; flex: 1; }
+  .pill { background: rgba(255,255,255,.2); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+  .small-btn {
+    font: inherit; font-weight: 700; font-size: .95rem;
+    border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer;
+    background: #fff; color: var(--bg1);
+  }
+  .small-btn:hover { background: #eef0ff; }
+  .small-btn:disabled { opacity: .45; cursor: default; }
+
+  .goal {
+    background: rgba(255,255,255,.18); color: #fff; border-radius: 14px;
+    padding: 10px 14px; margin-bottom: 14px; text-align: center; font-weight: 600; line-height: 1.4;
+  }
+
+  /* the scale */
+  .scale-drop { padding: 8px; border-radius: 22px; border: 3px dashed transparent; transition: border-color .15s, background .15s; }
+  .scale-drop.over { border-color: #fff; background: rgba(255,255,255,.14); }
+  .scale { position: relative; transform-origin: 50% 100%; }
+  .scale.wobble { animation: wobble .6s ease; }
+  @keyframes wobble { 0%{transform:rotate(0)} 25%{transform:rotate(-2.5deg)} 55%{transform:rotate(2deg)} 80%{transform:rotate(-.8deg)} 100%{transform:rotate(0)} }
+  .pans { display: flex; align-items: flex-end; gap: 10px; }
+  .pan {
+    flex: 1; min-height: 130px; background: #fff;
+    border-radius: 18px 18px 6px 6px;
+    border-bottom: 12px solid var(--wood);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    gap: 8px; padding: 12px 8px;
+  }
+  .eq { font-size: 2.6rem; font-weight: 800; color: #fff; padding-bottom: 28px; }
+  .beam { height: 12px; background: var(--wood-dark); border-radius: 6px; margin: 0 -4px; }
+  .fulcrum { width: 0; height: 0; margin: 0 auto; border-left: 38px solid transparent; border-right: 38px solid transparent; border-bottom: 56px solid var(--wood-dark); }
+  .base { width: 170px; height: 14px; background: var(--wood); border-radius: 8px; margin: 0 auto; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 2px;
+    font-size: 1.9rem; font-weight: 800;
+    padding: 6px 14px; border-radius: 14px; color: #fff;
+  }
+  .chip.x { background: var(--xcol); }
+  .chip.c { background: var(--ccol); }
+  .chip.c.neg, .chip.x.neg { box-shadow: inset 0 0 0 3px var(--neg); }
+  .chip.ghost { background: #7c3aed; animation: popin .3s ease; }
+  .chip.pop { animation: popin .4s ease; }
+  .chip.vanish { animation: vanish .4s ease forwards; }
+  @keyframes popin { 0%{transform:scale(.3);opacity:0} 70%{transform:scale(1.15)} 100%{transform:scale(1);opacity:1} }
+  @keyframes vanish { 0%{transform:scale(1);opacity:1} 100%{transform:scale(1.8) rotate(12deg);opacity:0} }
+  .fr { display: inline-flex; flex-direction: column; align-items: center; font-size: .6em; line-height: 1.05; margin: 0 2px; }
+  .fr > span:first-child { border-bottom: 3px solid currentColor; padding: 0 3px 1px; }
+  .fr > span:last-child { padding-top: 1px; }
+
+  .msg { min-height: 1.6rem; text-align: center; color: #fff; font-weight: 700; margin: 12px 0 4px; }
+
+  /* tray */
+  .tray-label { color: #fff; font-weight: 700; text-align: center; margin: 10px 0 8px; opacity: .9; }
+  .tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .card {
+    font: inherit; font-size: 1.7rem; font-weight: 800;
+    min-width: 92px; padding: 14px 10px;
+    border: 0; border-radius: 16px;
+    background: #fff; color: var(--bg1);
+    box-shadow: 0 5px 0 rgba(0,0,0,.25);
+    cursor: grab; touch-action: none;
+  }
+  .card:hover { transform: translateY(-2px); }
+  .card:active { cursor: grabbing; }
+  .card.ghost-drag { position: fixed; z-index: 100; pointer-events: none; opacity: .92; transform: scale(1.12) rotate(-4deg); box-shadow: 0 12px 24px rgba(0,0,0,.35); }
+
+  .tools { display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+
+  .steps { background: rgba(255,255,255,.95); border-radius: 14px; padding: 10px 16px; margin-top: 16px; font-size: 1rem; }
+  .steps b { color: var(--bg1); }
+  .steps ol { margin: 6px 0 0; padding-left: 22px; }
+  .steps li { margin: 3px 0; font-family: Consolas, "Courier New", monospace; }
+  .steps li small { font-family: inherit; color: var(--muted); }
+
+  .hint { background: #fff7d6; color: #5c4700; border-radius: 12px; padding: 10px 14px; margin-top: 12px; text-align: center; font-weight: 600; }
+
+  /* win modal */
+  .modal { position: fixed; inset: 0; background: rgba(10,10,50,.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
+  .modal .box { background: #fff; border-radius: 22px; padding: 26px; text-align: center; max-width: 420px; width: 100%; animation: popin .4s ease; }
+  .modal h2 { margin: 0 0 4px; color: var(--bg1); font-size: 2rem; }
+  .stars { font-size: 3rem; color: #f5b301; letter-spacing: 4px; margin: 6px 0; }
+  .stars .off { color: #d9dcf0; }
+  .answer { font-size: 1.8rem; font-weight: 800; margin: 6px 0 4px; }
+  .modal .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .big-btn { font: inherit; font-weight: 800; font-size: 1.1rem; border: 0; border-radius: 14px; padding: 12px 22px; cursor: pointer; background: var(--bg1); color: #fff; }
+  .big-btn.alt { background: #e7e9ff; color: var(--bg1); }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LEVEL MENU -->
+  <div id="menu" class="panel">
+    <h1>⚖️ Balance Quest</h1>
+    <p class="sub">Get <b>x</b> all by itself! Whatever you do to one side of the scale, you must do to the other.</p>
+    <div id="level-grid"></div>
+  </div>
+
+  <!-- PLAY SCREEN -->
+  <div id="play" class="hidden">
+    <div class="bar">
+      <button class="small-btn" id="menu-btn">☰ Levels</button>
+      <div class="title" id="level-title"></div>
+      <div class="pill" id="moves-pill"></div>
+    </div>
+    <div class="goal">🎯 Goal: get <b>x</b> alone on one side. Drag a card onto the scale (or tap it) to apply it to <b>both</b> sides.</div>
+
+    <div class="scale-drop" id="drop">
+      <div class="scale" id="scale">
+        <div class="pans">
+          <div class="pan" id="pan-l"></div>
+          <div class="eq">=</div>
+          <div class="pan" id="pan-r"></div>
+        </div>
+        <div class="beam"></div>
+        <div class="fulcrum"></div>
+        <div class="base"></div>
+      </div>
+    </div>
+
+    <div class="msg" id="msg"></div>
+
+    <div class="tray-label">Your cards</div>
+    <div class="tray" id="tray"></div>
+
+    <div class="tools">
+      <button class="small-btn" id="undo-btn">↶ Undo</button>
+      <button class="small-btn" id="reset-btn">⟲ Restart</button>
+      <button class="small-btn" id="hint-btn">💡 Hint</button>
+    </div>
+    <div class="hint hidden" id="hint"></div>
+
+    <div class="steps">
+      <b>Your steps</b>
+      <ol id="steps"></ol>
+    </div>
+  </div>
+
+</div>
+
+<!-- WIN -->
+<div class="modal hidden" id="win">
+  <div class="box">
+    <h2>Solved!</h2>
+    <div class="stars" id="win-stars"></div>
+    <div class="answer" id="win-answer"></div>
+    <p id="win-note" style="color:#6a6f9a;margin:4px 0 0"></p>
+    <div class="row">
+      <button class="big-btn alt" id="win-menu">Levels</button>
+      <button class="big-btn alt" id="win-replay">Replay</button>
+      <button class="big-btn" id="win-next">Next ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* ---------------- fractions ---------------- */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function F(n, d) {
+    if (d === undefined) d = 1;
+    if (d < 0) { n = -n; d = -d; }
+    var k = gcd(n, d);
+    return { n: n / k, d: d / k };
+  }
+  function toF(v) { return Array.isArray(v) ? F(v[0], v[1]) : F(v); }
+  function fadd(a, b) { return F(a.n * b.d + b.n * a.d, a.d * b.d); }
+  function fmul(a, b) { return F(a.n * b.n, a.d * b.d); }
+  function fdiv(a, b) { return F(a.n * b.d, a.d * b.n); }
+  function fz(a) { return a.n === 0; }
+  function f1(a) { return a.n === 1 && a.d === 1; }
+  function feq(a, b) { return a.n === b.n && a.d === b.d; }
+  function fabs(a) { return { n: Math.abs(a.n), d: a.d }; }
+
+  /* ---------------- cards ---------------- */
+  function A(n) { return { t: "add", v: F(n) }; }   // add n to both sides
+  function X(k) { return { t: "addx", v: F(k) }; }  // add kx to both sides
+  function M(n) { return { t: "mul", v: F(n) }; }   // multiply both sides
+  function D(n) { return { t: "div", v: F(n) }; }   // divide both sides
+
+  var MINUS = "\u2212";
+  function numStr(n) { return n < 0 ? MINUS + Math.abs(n) : String(n); }
+
+  function cardLabel(c) {
+    var n = c.v.n;
+    if (c.t === "add") return (n >= 0 ? "+ " : MINUS + " ") + Math.abs(n);
+    if (c.t === "addx") return (n >= 0 ? "+ " : MINUS + " ") + (Math.abs(n) === 1 ? "" : Math.abs(n)) + "x";
+    var wrapped = n < 0 ? "(" + numStr(n) + ")" : String(n);
+    return (c.t === "mul" ? "\u00D7 " : "\u00F7 ") + wrapped;
+  }
+  function cardWords(c) {
+    var n = c.v.n, a = Math.abs(n);
+    if (c.t === "add") return n >= 0 ? "Add " + a + " to both sides" : "Subtract " + a + " from both sides";
+    if (c.t === "addx") {
+      var t = (a === 1 ? "" : a) + "x";
+      return n >= 0 ? "Add " + t + " to both sides" : "Subtract " + t + " from both sides";
+    }
+    if (c.t === "mul") return "Multiply both sides by " + numStr(n);
+    return "Divide both sides by " + numStr(n);
+  }
+
+  /* ---------------- levels ---------------- */
+  // eq = [leftX, leftConst, rightX, rightConst]
+  var WORLDS = ["Add & Subtract", "Multiply & Divide", "Two-Step Puzzles", "x on Both Sides", "Negatives & Bosses"];
+  var LEVELS = [
+    { w: 0, eq: [1, 3, 0, 7],   cards: [A(-3), A(3)],                par: 1, hint: "x has +3 stuck to it. Which card cancels a +3?" },
+    { w: 0, eq: [1, -4, 0, 6],  cards: [A(4), A(-4), A(6)],          par: 1, hint: "x has \u22124 stuck to it. Cancel it with the opposite." },
+    { w: 0, eq: [1, 8, 0, 5],   cards: [A(-8), A(8), A(-5)],        par: 1, hint: "Cancel the +8. The answer can be negative!" },
+    { w: 0, eq: [0, 9, 1, 2],   cards: [A(-2), A(2)],               par: 1, hint: "x can be on the right side too. Cancel the +2." },
+
+    { w: 1, eq: [3, 0, 0, 12],  cards: [D(3), M(3), D(4)],          par: 1, hint: "3x means 3 times x. Divide both sides by 3." },
+    { w: 1, eq: [[1, 4], 0, 0, 3], cards: [M(4), D(4), M(3)],       par: 1, hint: "x is being divided by 4. Multiply to undo it." },
+    { w: 1, eq: [5, 0, 0, -20], cards: [D(5), M(5), D(-5)],         par: 1, hint: "Divide both sides by 5. Negatives are okay!" },
+
+    { w: 2, eq: [2, 3, 0, 11],  cards: [A(-3), A(3), D(2), M(2)],   par: 2, hint: "Remove the +3 first, then deal with the 2 in front of x." },
+    { w: 2, eq: [3, -4, 0, 11], cards: [A(4), A(-4), D(3), M(3)],   par: 2, hint: "Cancel the \u22124 first, then divide." },
+    { w: 2, eq: [[1, 2], 1, 0, 5], cards: [A(-1), A(1), M(2), D(2)], par: 2, hint: "Cancel the +1, then undo the \u201Cdivided by 2\u201D." },
+    { w: 2, eq: [4, 5, 0, -7],  cards: [A(-5), A(5), D(4), M(4)],   par: 2, hint: "Subtract 5 from both sides, then divide by 4." },
+
+    { w: 3, eq: [5, 0, 2, 9],   cards: [X(-2), X(2), D(3), D(5)],   par: 2, hint: "Get all the x's on one side. Take away 2x from both sides." },
+    { w: 3, eq: [3, 4, 1, 10],  cards: [X(-1), A(-4), D(2), X(-3)], par: 3, hint: "Move the x's first (\u2212x), then the plain numbers." },
+    { w: 3, eq: [7, -3, 3, 9],  cards: [X(-3), A(3), D(4), A(-9)],  par: 3, hint: "Try \u22123x first, then +3, then divide." },
+    { w: 3, eq: [2, 9, 5, 0],   cards: [X(-2), X(2), D(3), A(-9)],  par: 2, hint: "Subtract 2x from both sides. x can end up on the right." },
+
+    { w: 4, eq: [-1, 10, 0, 4], cards: [A(-10), M(-1), X(1), A(-4)], par: 2, hint: "There are two ways: cancel the 10 then flip the sign, or add x to both sides." },
+    { w: 4, eq: [-2, 5, 0, 1],  cards: [A(-5), A(5), D(-2), D(2)],  par: 2, hint: "Subtract 5, then divide by \u22122." },
+    { w: 4, eq: [-2, 6, 1, -3], cards: [X(2), X(-1), A(3), A(-6), D(3), D(-3)], par: 3, hint: "Add 2x to both sides to get rid of the negative x's." },
+    { w: 4, eq: [4, -7, 2, 5],  cards: [X(-2), A(7), D(2), A(-5)],  par: 3, hint: "Boss level! x's first, then numbers, then divide." },
+    { w: 4, eq: [5, 2, 8, -10], cards: [X(-5), X(-8), A(10), A(-2), D(3), D(-3)], par: 3, hint: "Final boss! Subtract 5x, add 10, then divide by 3." }
+  ];
+
+  /* ---------------- state helpers ---------------- */
+  function mkState(eq) {
+    return { L: { x: toF(eq[0]), c: toF(eq[1]) }, R: { x: toF(eq[2]), c: toF(eq[3]) } };
+  }
+  function applyCard(s, c) {
+    var out = { L: { x: s.L.x, c: s.L.c }, R: { x: s.R.x, c: s.R.c } };
+    ["L", "R"].forEach(function (k) {
+      var side = out[k];
+      if (c.t === "add") side.c = fadd(side.c, c.v);
+      else if (c.t === "addx") side.x = fadd(side.x, c.v);
+      else if (c.t === "mul") { side.x = fmul(side.x, c.v); side.c = fmul(side.c, c.v); }
+      else { side.x = fdiv(side.x, c.v); side.c = fdiv(side.c, c.v); }
+    });
+    return out;
+  }
+  function isX(side) { return f1(side.x) && fz(side.c); }
+  function isNum(side) { return fz(side.x); }
+  function solved(s) { return (isX(s.L) && isNum(s.R)) || (isX(s.R) && isNum(s.L)); }
+  function solutionValue(s) { return isX(s.L) ? s.R.c : s.L.c; }
+
+  /* ---------------- text/HTML formatting ---------------- */
+  function fracText(a) { return a.d === 1 ? String(a.n) : "(" + a.n + "/" + a.d + ")"; }
+  function fracHTML(a) {
+    if (a.d === 1) return String(a.n);
+    return '<span class="fr"><span>' + a.n + "</span><span>" + a.d + "</span></span>";
+  }
+  function sideTerms(side) {
+    var t = [];
+    if (!fz(side.x)) t.push({ k: "x", fr: side.x });
+    if (!fz(side.c) || t.length === 0) t.push({ k: "c", fr: side.c });
+    return t;
+  }
+  function sideText(side) {
+    var parts = sideTerms(side).map(function (t, i) {
+      var neg = t.fr.n < 0, a = fabs(t.fr);
+      var body = t.k === "x" ? ((f1(a) ? "" : fracText(a)) + "x") : fracText(a);
+      if (i === 0) return (neg ? MINUS : "") + body;
+      return (neg ? " " + MINUS + " " : " + ") + body;
+    });
+    return parts.join("");
+  }
+  function eqText(s) { return sideText(s.L) + " = " + sideText(s.R); }
+  function chipHTML(t, first, cls) {
+    var neg = t.fr.n < 0, a = fabs(t.fr);
+    var sign = first ? (neg ? MINUS : "") : (neg ? MINUS + " " : "+ ");
+    var body = t.k === "x" ? ((f1(a) ? "" : fracHTML(a)) + "x") : fracHTML(a);
+    return '<span class="chip ' + t.k + (neg ? " neg" : "") + (cls ? " " + cls : "") + '">' + sign + body + "</span>";
+  }
+
+  /* ---------------- DOM ---------------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var menuEl = $("menu"), playEl = $("play");
+  var STORE = "balanceQuest.stars.v1";
+  var stars = {};
+  try { stars = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { stars = {}; }
+  function saveStars() { try { localStorage.setItem(STORE, JSON.stringify(stars)); } catch (e) {} }
+  function starStr(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "\u2605" : "\u2606"; return s; }
+
+  function buildMenu() {
+    var grid = $("level-grid");
+    grid.innerHTML = "";
+    WORLDS.forEach(function (name, wi) {
+      var h = document.createElement("h2");
+      h.className = "world";
+      h.textContent = "World " + (wi + 1) + " \u2022 " + name;
+      grid.appendChild(h);
+      var row = document.createElement("div");
+      row.className = "levels";
+      LEVELS.forEach(function (lv, i) {
+        if (lv.w !== wi) return;
+        var b = document.createElement("button");
+        b.className = "lvl";
+        b.innerHTML = "<b>" + (i + 1) + "</b><span>" + starStr(stars[i] || 0) + "</span>";
+        b.addEventListener("click", function () { startLevel(i); });
+        row.appendChild(b);
+      });
+      grid.appendChild(row);
+    });
+  }
+
+  /* ---------------- game ---------------- */
+  var levelIdx = 0, level, history, locked = false;
+
+  function startLevel(i) {
+    levelIdx = i;
+    level = LEVELS[i];
+    history = [{ state: mkState(level.eq), label: null }];
+    locked = false;
+    menuEl.classList.add("hidden");
+    playEl.classList.remove("hidden");
+    $("win").classList.add("hidden");
+    $("hint").classList.add("hidden");
+    $("msg").textContent = "";
+    $("level-title").textContent = "Level " + (i + 1) + " \u2022 " + WORLDS[level.w];
+    buildTray();
+    renderBoard(cur());
+    renderSteps();
+    updateMoves();
+    window.scrollTo(0, 0);
+  }
+
+  function cur() { return history[history.length - 1].state; }
+  function moves() { return history.length - 1; }
+
+  function updateMoves() {
+    $("moves-pill").textContent = "Moves " + moves() + " \u2022 Par " + level.par;
+    $("undo-btn").disabled = moves() === 0 || locked;
+  }
+
+  function renderSide(el, side, which, opts) {
+    var html = "", terms = sideTerms(side);
+    terms.forEach(function (t, i) {
+      var cls = "";
+      if (opts.vanish && opts.vanish[which] && opts.vanish[which][t.k]) cls = "vanish";
+      else if (opts.prev && !feq(opts.prev[which][t.k], side[t.k])) cls = "pop";
+      html += chipHTML(t, i === 0, cls);
+    });
+    if (opts.ghost) html += '<span class="chip ghost' + (opts.ghostVanish ? " vanish" : "") + '">' + opts.ghost + "</span>";
+    el.innerHTML = html;
+  }
+
+  function renderBoard(s, opts) {
+    opts = opts || {};
+    renderSide($("pan-l"), s.L, "L", opts);
+    renderSide($("pan-r"), s.R, "R", opts);
+  }
+
+  function renderSteps() {
+    var ol = $("steps");
+    ol.innerHTML = "";
+    history.forEach(function (h, i) {
+      var li = document.createElement("li");
+      if (i === 0) li.textContent = eqText(h.state) + "   (start)";
+      else li.innerHTML = eqText(h.state) + "   <small>" + h.label + "</small>";
+      ol.appendChild(li);
+    });
+  }
+
+  function buildTray() {
+    var tray = $("tray");
+    tray.innerHTML = "";
+    level.cards.forEach(function (c) {
+      var b = document.createElement("button");
+      b.className = "card";
+      b.type = "button";
+      b.textContent = cardLabel(c);
+      b.setAttribute("aria-label", cardWords(c));
+      attachDrag(b, c);
+      tray.appendChild(b);
+    });
+  }
+
+  function say(text, shake) {
+    var m = $("msg");
+    m.textContent = text;
+    if (shake) { m.classList.remove("shake"); void m.offsetWidth; m.classList.add("shake"); }
+  }
+
+  function playCard(c) {
+    if (locked) return;
+    var before = cur();
+    var after = applyCard(before, c);
+
+    // x vanished completely: not allowed
+    if (fz(after.L.x) && fz(after.R.x)) {
+      say("Whoa, the x disappeared! Try a different card.", true);
+      return;
+    }
+    locked = true;
+    $("undo-btn").disabled = true;
+    say("");
+
+    // which terms cancel to zero?
+    var vanish = { L: {}, R: {} };
+    ["L", "R"].forEach(function (k) {
+      ["x", "c"].forEach(function (t) {
+        if (!fz(before[k][t]) && fz(after[k][t])) vanish[k][t] = true;
+      });
+    });
+    // Phase 1: show the card landing on both sides
+    var scale = $("scale");
+    scale.classList.remove("wobble"); void scale.offsetWidth; scale.classList.add("wobble");
+    renderBoard(before, { ghost: cardLabel(c) });
+    // Phase 2: cancelled terms and the card pop away
+    setTimeout(function () {
+      renderBoard(before, { vanish: vanish, ghost: cardLabel(c), ghostVanish: true });
+    }, 520);
+    // Phase 3: show the new equation
+    setTimeout(function () {
+      history.push({ state: after, label: cardWords(c) });
+      renderBoard(after, { prev: before });
+      renderSteps();
+      locked = false;
+      updateMoves();
+      if (solved(after)) setTimeout(win, 500);
+    }, 950);
+  }
+
+  function undo() {
+    if (locked || moves() === 0) return;
+    history.pop();
+    renderBoard(cur());
+    renderSteps();
+    updateMoves();
+    say("");
+  }
+  function restart() {
+    if (locked) return;
+    history = [history[0]];
+    renderBoard(cur());
+    renderSteps();
+    updateMoves();
+    say("");
+  }
+
+  function win() {
+    var m = moves();
+    var n = m <= level.par ? 3 : (m <= level.par + 1 ? 2 : 1);
+    if ((stars[levelIdx] || 0) < n) { stars[levelIdx] = n; saveStars(); }
+    var st = "";
+    for (var i = 0; i < 3; i++) st += i < n ? "\u2605" : '<span class="off">\u2605</span>';
+    $("win-stars").innerHTML = st;
+    $("win-answer").textContent = "x = " + (function (v) { return (v.n < 0 ? MINUS : "") + (v.d === 1 ? Math.abs(v.n) : Math.abs(v.n) + "/" + v.d); })(solutionValue(cur()));
+    $("win-note").textContent = m + " move" + (m === 1 ? "" : "s") + " \u2022 par " + level.par +
+      (n === 3 ? " \u2022 Perfect!" : " \u2022 Try fewer moves for 3 stars");
+    $("win-next").classList.toggle("hidden", levelIdx >= LEVELS.length - 1);
+    $("win").classList.remove("hidden");
+  }
+
+  /* ---------------- drag & tap ---------------- */
+  function attachDrag(btn, card) {
+    var startX, startY, ghost = null, active = false, moved = false;
+    var drop = $("drop");
+
+    function overDrop(x, y) {
+      var r = drop.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+    btn.addEventListener("pointerdown", function (e) {
+      if (locked) return;
+      e.preventDefault();
+      active = true; moved = false;
+      startX = e.clientX; startY = e.clientY;
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    btn.addEventListener("pointermove", function (e) {
+      if (!active) return;
+      if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+        moved = true;
+        ghost = btn.cloneNode(true);
+        ghost.className = "card ghost-drag";
+        document.body.appendChild(ghost);
+      }
+      if (moved && ghost) {
+        ghost.style.left = (e.clientX - ghost.offsetWidth / 2) + "px";
+        ghost.style.top = (e.clientY - ghost.offsetHeight / 2) + "px";
+        drop.classList.toggle("over", overDrop(e.clientX, e.clientY));
+      }
+    });
+    function finish(e, cancelled) {
+      if (!active) return;
+      active = false;
+      drop.classList.remove("over");
+      if (ghost) { ghost.remove(); ghost = null; }
+      try { btn.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (cancelled) return;
+      if (!moved) playCard(card);                       // simple tap
+      else if (overDrop(e.clientX, e.clientY)) playCard(card); // dropped on the scale
+    }
+    btn.addEventListener("pointerup", function (e) { finish(e, false); });
+    btn.addEventListener("pointercancel", function (e) { finish(e, true); });
+    // keyboard activation (Enter / Space)
+    btn.addEventListener("click", function (e) { if (e.detail === 0) playCard(card); });
+  }
+
+  /* ---------------- buttons ---------------- */
+  $("menu-btn").addEventListener("click", function () {
+    playEl.classList.add("hidden");
+    menuEl.classList.remove("hidden");
+    buildMenu();
+  });
+  $("undo-btn").addEventListener("click", undo);
+  $("reset-btn").addEventListener("click", restart);
+  $("hint-btn").addEventListener("click", function () {
+    var h = $("hint");
+    h.textContent = "\uD83D\uDCA1 " + level.hint;
+    h.classList.toggle("hidden");
+  });
+  $("win-menu").addEventListener("click", function () {
+    $("win").classList.add("hidden");
+    playEl.classList.add("hidden");
+    menuEl.classList.remove("hidden");
+    buildMenu();
+  });
+  $("win-replay").addEventListener("click", function () { startLevel(levelIdx); });
+  $("win-next").addEventListener("click", function () { startLevel(Math.min(levelIdx + 1, LEVELS.length - 1)); });
+
+  buildMenu();
+})();
+</script>
+</body>
+</html>
