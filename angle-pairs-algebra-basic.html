@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angle Pairs Algebra (Basic)</title>
+<style>
+  :root{
+    --bg:#eef3fb; --card:#fff; --ink:#1f2a3c; --muted:#5c6b82;
+    --blue:#4f8cff; --orange:#ff9f43; --green:#2e9e5b; --red:#d64545; --line:#d6dfed;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.45}
+  .wrap{max-width:780px;margin:0 auto;padding:16px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  h1{font-size:1.4rem;margin:0}
+  .score{background:var(--ink);color:#fff;padding:6px 14px;border-radius:999px;font-weight:700;font-size:1.05rem}
+  .progress{height:10px;background:#dbe4f3;border-radius:999px;overflow:hidden;margin-bottom:6px}
+  .progress div{height:100%;width:0;background:var(--blue);transition:width .3s}
+  .qnum{color:var(--muted);font-size:.95rem;margin-bottom:10px}
+  .card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(30,50,90,.1)}
+  #prompt{font-size:1.25rem;font-weight:700;margin:0 0 12px}
+  .fig{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;margin:0 0 14px;padding:4px}
+  .fig svg{display:block;width:100%;height:auto;max-height:300px}
+  .fig svg text.lbl{font-size:15px;font-weight:700;fill:#1f2a3c;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+  .fig svg text.cap{font-size:14px;font-weight:700;text-anchor:middle}
+  .answer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .answer label{font-size:1.2rem;font-weight:700}
+  #ans{font:inherit;font-size:1.3rem;font-weight:700;width:140px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;color:var(--ink);text-align:center}
+  #ans:focus{outline:none;border-color:var(--blue)}
+  #ans.ok{border-color:var(--green);background:#e8f7ee}
+  #ans.no{border-color:var(--red);background:#fdeaea}
+  .unit{font-size:1.2rem;font-weight:700;color:var(--muted)}
+  details{margin-top:12px;color:var(--muted);font-size:.95rem}
+  summary{cursor:pointer;font-weight:700}
+  details ul{margin:6px 0 0;padding-left:20px}
+  #feedback{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:1.02rem}
+  #feedback.good{background:#e8f7ee;border:1px solid #b5e2c8}
+  #feedback.bad{background:#fdf0ea;border:1px solid #f1c7b4}
+  #feedback .v{font-weight:800;font-size:1.12rem;display:block;margin-bottom:4px}
+  .steps{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.98rem;margin-top:6px;line-height:1.7}
+  .btn{display:block;width:100%;margin-top:14px;font:inherit;font-size:1.15rem;font-weight:800;padding:13px;border:0;border-radius:12px;background:var(--blue);color:#fff;cursor:pointer}
+  .btn:disabled{background:#b9c6dd;cursor:not-allowed}
+  .big{font-size:3rem;font-weight:800;text-align:center;margin:6px 0}
+  .center{text-align:center}
+  .miss{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+  .miss .fig{max-width:420px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📐 Angle Pairs Algebra</h1>
+    <div class="score" id="score">Score: 0 / 0</div>
+  </header>
+
+  <div id="quiz">
+    <div class="progress"><div id="bar"></div></div>
+    <div class="qnum" id="qnum"></div>
+    <div class="card">
+      <p id="prompt"></p>
+      <div class="fig" id="fig"></div>
+      <div class="answer">
+        <label for="ans" id="alabel">x =</label>
+        <input id="ans" type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer">
+        <span class="unit" id="unit"></span>
+      </div>
+      <details>
+        <summary>Need a reminder?</summary>
+        <ul>
+          <li>Complementary angles add up to 90°.</li>
+          <li>Supplementary angles add up to 180°.</li>
+          <li>Vertical angles (opposite each other where two lines cross) are equal.</li>
+        </ul>
+      </details>
+      <div id="feedback" hidden></div>
+      <button class="btn" id="action" disabled>Check Answer</button>
+    </div>
+  </div>
+
+  <div id="results" class="card" hidden>
+    <div class="center">
+      <h2 style="margin:0">Nice work!</h2>
+      <div class="big" id="final"></div>
+      <p id="msg" style="font-size:1.1rem"></p>
+    </div>
+    <div id="missedList"></div>
+    <button class="btn" id="again">Play Again (new order)</button>
+  </div>
+</div>
+
+<script>
+const BLUE = '#4f8cff', ORANGE = '#ff9f43';
+const rad = d => d*Math.PI/180;
+const P = (cx,cy,r,d) => [cx + r*Math.cos(rad(d)), cy - r*Math.sin(rad(d))];
+const f = n => n.toFixed(1);
+
+/* ---------- algebra formatting ---------- */
+function lin(a,b){            // "2x + 10", "3x − 5", "x", "10"
+  let s = '';
+  if(a !== 0) s = (a===1 ? 'x' : a===-1 ? '−x' : a+'x');
+  if(b !== 0){
+    if(s === '') s = String(b).replace('-','−');
+    else s += b > 0 ? ' + '+b : ' − '+Math.abs(b);
+  }
+  return s || '0';
+}
+const expr = (a,b) => lin(a,b);
+const label = (a,b) => (b===0 || a===0) ? lin(a,b)+'°' : '('+lin(a,b)+')°';
+
+/* ---------- drawing helpers ---------- */
+function ray(cx,cy,d,L){
+  const [x,y] = P(cx,cy,L,d);
+  return `<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(x)}" y2="${f(y)}" stroke="#2b3547" stroke-width="3" stroke-linecap="round"/>`;
+}
+function sector(cx,cy,r,a1,a2,fill){
+  const [x1,y1] = P(cx,cy,r,a1), [x2,y2] = P(cx,cy,r,a2);
+  const large = (a2-a1) > 180 ? 1 : 0;
+  const fl = fill === 'none' ? 'fill="#ffffff" fill-opacity="0"' : `fill="${fill}" fill-opacity="0.6"`;
+  return `<path d="M${f(cx)} ${f(cy)} L${f(x1)} ${f(y1)} A${r} ${r} 0 ${large} 0 ${f(x2)} ${f(y2)} Z" ${fl} stroke="#8a97ad" stroke-width="1"/>`;
+}
+function rightMark(cx,cy,a1,a2,s){
+  const p1 = P(cx,cy,s,a1), p2 = P(cx,cy,s,a2);
+  const p3 = [p1[0]+p2[0]-cx, p1[1]+p2[1]-cy];
+  return `<polyline points="${f(p1[0])},${f(p1[1])} ${f(p3[0])},${f(p3[1])} ${f(p2[0])},${f(p2[1])}" fill="none" stroke="#2b3547" stroke-width="2"/>`;
+}
+function txt(cx,cy,r,mid,text){
+  const [x,y] = P(cx,cy,r,mid);
+  return `<text class="lbl" x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central">${text}</text>`;
+}
+const dot = (cx,cy) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="4.5" fill="#2b3547"/>`;
+const wrapSvg = inner => `<svg viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Angle diagram">${inner}</svg>`;
+const lr = (span, R) => span < 50 ? R+30 : R*0.68;   // label radius: outside the arc for skinny angles
+
+/* Two lines crossing. m = measure of sector 0 (and 2). hl = highlighted sector indexes. labels[i] = text or ''. */
+function sceneIntersect(m, hl, labels){
+  const cx = 210, cy = 120, R = 80, t0 = 15;
+  const b = [t0, t0+m, t0+180, t0+180+m, t0+360];
+  let s = '', l = '';
+  for(let i=0;i<4;i++){
+    const col = i===hl[0] ? BLUE : (i===hl[1] ? ORANGE : 'none');
+    s += sector(cx,cy,R,b[i],b[i+1],col);
+    if(labels[i]) l += txt(cx,cy,lr(b[i+1]-b[i],R),(b[i]+b[i+1])/2,labels[i]);
+  }
+  const rays = [t0, t0+m, t0+180, t0+180+m].map(d => ray(cx,cy,d,112)).join('');
+  return wrapSvg(s + rays + l + dot(cx,cy));
+}
+
+/* A ray splitting a bigger angle into two adjacent angles. a = blue measure, total = 90 or 180. */
+function sceneSplit(total, a, l1, l2){
+  const cx = total===90 ? 130 : 210, cy = 205, R = 78, L = 150;
+  const s = sector(cx,cy,R,0,a,BLUE) + sector(cx,cy,R,a,total,ORANGE);
+  const rays = ray(cx,cy,0,L) + ray(cx,cy,a,L) + ray(cx,cy,total,L);
+  const b = total - a;
+  const l = txt(cx,cy,lr(a,R),a/2,l1) + txt(cx,cy,lr(b,R),a+b/2,l2);
+  const m = total===90 ? rightMark(cx,cy,0,90,20) : '';
+  return wrapSvg(s + rays + m + l + dot(cx,cy));
+}
+
+/* Two separate angles that do not touch. */
+function sceneSeparate(a, b, l1, l2){
+  const y = 125, L = 82, R = 46;
+  const c1 = 110, t1 = 20, c2 = 300, t2 = 65;
+  const s = sector(c1,y,R,t1,t1+a,BLUE) + sector(c2,y,R,t2,t2+b,ORANGE);
+  const rays = ray(c1,y,t1,L)+ray(c1,y,t1+a,L)+ray(c2,y,t2,L)+ray(c2,y,t2+b,L);
+  const l = txt(c1,y,lr(a,R)+4,t1+a/2,l1) + txt(c2,y,lr(b,R)+4,t2+b/2,l2);
+  const cap = `<text class="cap" x="${c1}" y="222" fill="${BLUE}">Blue angle</text><text class="cap" x="${c2}" y="222" fill="#e07b00">Orange angle</text>`;
+  const div = `<line x1="210" y1="14" x2="210" y2="205" stroke="#cfd8e6" stroke-width="2" stroke-dasharray="6 6"/>`;
+  return wrapSvg(div + s + rays + l + dot(c1,y) + dot(c2,y) + cap);
+}
+
+/* ---------- question bank ----------
+   rel: comp | supp | vert    style: split | sep | cross | crossAdj
+   blue = a1·x + b1, orange = a2·x + b2     ask: 'x' | 'blue' | 'orange'
+*/
+const BANK = [
+  {rel:'comp', style:'split', a1:1,b1:10,  a2:2,b2:20,  x:20, ask:'x'},
+  {rel:'comp', style:'split', a1:2,b1:0,   a2:1,b2:0,   x:30, ask:'x'},
+  {rel:'comp', style:'split', a1:3,b1:-5,  a2:2,b2:10,  x:17, ask:'blue'},
+  {rel:'comp', style:'sep',   a1:1,b1:15,  a2:4,b2:-30, x:21, ask:'x'},
+  {rel:'comp', style:'sep',   a1:5,b1:0,   a2:1,b2:18,  x:12, ask:'orange'},
+
+  {rel:'supp', style:'split', a1:2,b1:10,  a2:1,b2:20,  x:50, ask:'x'},
+  {rel:'supp', style:'split', a1:1,b1:0,   a2:5,b2:0,   x:30, ask:'x'},
+  {rel:'supp', style:'split', a1:3,b1:15,  a2:2,b2:-5,  x:34, ask:'orange'},
+  {rel:'supp', style:'sep',   a1:4,b1:-10, a2:1,b2:20,  x:34, ask:'x'},
+  {rel:'supp', style:'crossAdj', a1:1,b1:35, a2:3,b2:5,  x:35, ask:'orange'},
+
+  {rel:'vert', style:'cross', a1:3,b1:5,   a2:0,b2:80,  x:25, ask:'x'},
+  {rel:'vert', style:'cross', a1:4,b1:-10, a2:0,b2:70,  x:20, ask:'x'},
+  {rel:'vert', style:'cross', a1:5,b1:-12, a2:0,b2:58,  x:14, ask:'x'},
+  {rel:'vert', style:'cross', a1:6,b1:4,   a2:0,b2:76,  x:12, ask:'x'},
+  {rel:'vert', style:'cross', a1:2,b1:40,  a2:0,b2:90,  x:25, ask:'x'}
+];
+
+const REL_TOTAL = {comp:90, supp:180};
+const REL_NAME  = {comp:'complementary', supp:'supplementary', vert:'vertical'};
+
+function build(it){
+  const m1 = it.a1*it.x + it.b1, m2 = it.a2*it.x + it.b2;
+  const l1 = label(it.a1,it.b1), l2 = label(it.a2,it.b2);
+  let svg, prompt;
+  const goal = it.ask==='x' ? 'Find the value of <i>x</i>.'
+    : `Find the measure of the <b>${it.ask==='blue'?'blue':'orange'}</b> angle.`;
+  if(it.style==='split'){
+    svg = sceneSplit(REL_TOTAL[it.rel], m1, l1, l2);
+    prompt = goal;
+  } else if(it.style==='sep'){
+    svg = sceneSeparate(m1, m2, l1, l2);
+    prompt = `The blue and orange angles are ${REL_NAME[it.rel]}. ${goal}`;
+  } else if(it.style==='cross'){
+    svg = sceneIntersect(m1, [0,2], [l1,'',l2,'']);
+    prompt = goal;
+  } else { // crossAdj
+    svg = sceneIntersect(m1, [0,1], [l1,l2,'','']);
+    prompt = goal;
+  }
+
+  // worked solution
+  let steps = [];
+  if(it.rel==='vert'){
+    steps.push(`${expr(it.a1,it.b1)} = ${expr(it.a2,it.b2)}   (vertical angles are equal)`);
+    // keep the bigger x-coefficient on the left so the work stays positive
+    const [pa,pb,qa,qb] = it.a1 >= it.a2 ? [it.a1,it.b1,it.a2,it.b2] : [it.a2,it.b2,it.a1,it.b1];
+    let c = pa, k = pb, r = qb;
+    if(qa !== 0){ c = pa-qa; steps.push(`${lin(c,k)} = ${r}   (subtract ${lin(qa,0)} from both sides)`); }
+    if(k !== 0){ r = r-k; steps.push(`${lin(c,0)} = ${r}   (${k>0 ? 'subtract '+k+' from' : 'add '+Math.abs(k)+' to'} both sides)`); }
+    if(c !== 1) steps.push(`x = ${it.x}   (divide both sides by ${c})`);
+  } else {
+    const S = REL_TOTAL[it.rel];
+    steps.push(`(${expr(it.a1,it.b1)}) + (${expr(it.a2,it.b2)}) = ${S}   (${REL_NAME[it.rel]} angles add to ${S}°)`);
+    const A = it.a1+it.a2, B = it.b1+it.b2;
+    steps.push(`${lin(A,B)} = ${S}`);
+    if(B!==0) steps.push(`${lin(A,0)} = ${S-B}`);
+    steps.push(`x = ${it.x}`);
+  }
+  if(it.ask!=='x'){
+    const a = it.ask==='blue' ? it.a1 : it.a2, b = it.ask==='blue' ? it.b1 : it.b2;
+    const m = a*it.x + b;
+    steps.push(`${it.ask==='blue'?'Blue':'Orange'} angle = ${lin(a,b)} = ${a===1?'':a+'('}${it.x}${a===1?'':')'}${b===0?'':(b>0?' + '+b:' − '+Math.abs(b))} = ${m}°`);
+  }
+  const answer = it.ask==='x' ? it.x : (it.ask==='blue' ? m1 : m2);
+  return {svg, prompt, answer, ask:it.ask, steps, m1, m2};
+}
+
+/* ---------- game logic ---------- */
+let qs = [], idx = 0, checked = false, correct = 0, tried = 0, missed = [];
+const $ = id => document.getElementById(id);
+
+function shuffle(a){
+  a = a.slice();
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+  return a;
+}
+function parse(s){
+  s = s.trim().replace(/°/g,'').replace(/^x\s*=\s*/i,'').replace('−','-').replace(/\s+/g,'');
+  if(!/^-?\d+(\.\d+)?$/.test(s)) return NaN;
+  return parseFloat(s);
+}
+
+function start(){
+  qs = shuffle(BANK).map(build);
+  idx = 0; correct = 0; tried = 0; missed = [];
+  $('quiz').hidden = false; $('results').hidden = true;
+  show();
+}
+
+function show(){
+  const q = qs[idx];
+  checked = false;
+  $('qnum').textContent = `Question ${idx+1} of ${qs.length}`;
+  $('bar').style.width = (idx/qs.length*100) + '%';
+  $('score').textContent = `Score: ${correct} / ${tried}`;
+  $('prompt').innerHTML = q.prompt;
+  $('fig').innerHTML = q.svg;
+  $('alabel').innerHTML = q.ask==='x' ? '<i>x</i> =' : 'Measure =';
+  $('unit').textContent = q.ask==='x' ? '' : '°';
+  const inp = $('ans');
+  inp.value = ''; inp.disabled = false; inp.className = '';
+  $('feedback').hidden = true;
+  $('action').textContent = 'Check Answer';
+  $('action').disabled = true;
+  document.querySelector('details').open = false;
+  inp.focus({preventScroll:true});
+}
+
+function check(){
+  const q = qs[idx];
+  const val = parse($('ans').value);
+  const ok = Math.abs(val - q.answer) < 1e-9;
+  checked = true; tried++; if(ok) correct++; else missed.push(q);
+  $('ans').disabled = true;
+  $('ans').className = ok ? 'ok' : 'no';
+  const fb = $('feedback');
+  fb.className = ok ? 'good' : 'bad';
+  const target = q.ask==='x' ? `x = ${q.answer}` : `${q.answer}°`;
+  fb.innerHTML = (ok ? '<span class="v">✅ Correct!</span>' : `<span class="v">❌ Not quite. The answer is ${target}</span>`) +
+    'Here is how it works:<div class="steps">' + q.steps.join('<br>') + '</div>';
+  fb.hidden = false;
+  $('score').textContent = `Score: ${correct} / ${tried}`;
+  $('bar').style.width = ((idx+1)/qs.length*100) + '%';
+  $('action').textContent = idx === qs.length-1 ? 'See Results' : 'Next Question →';
+  $('action').disabled = false;
+  $('action').focus();
+}
+
+function finish(){
+  $('quiz').hidden = true; $('results').hidden = false;
+  $('final').textContent = `${correct} / ${qs.length}`;
+  const pct = correct/qs.length;
+  $('msg').textContent = pct === 1 ? 'Perfect score! Algebra and angles, mastered. 🌟'
+    : pct >= .8 ? 'Great work! Look over the ones you missed below.'
+    : pct >= .6 ? 'Good effort! Review the ones below and try again.'
+    : 'Keep practicing! Study the worked solutions below, then play again.';
+  const list = $('missedList');
+  list.innerHTML = missed.length ? '<h3>Questions to review</h3>' : '';
+  missed.forEach(q => {
+    const d = document.createElement('div'); d.className = 'miss';
+    d.innerHTML = `<p><b>${q.prompt}</b></p><div class="fig">${q.svg}</div><div class="steps">${q.steps.join('<br>')}</div>`;
+    list.appendChild(d);
+  });
+  window.scrollTo(0,0);
+}
+
+$('ans').addEventListener('input', () => { if(!checked) $('action').disabled = isNaN(parse($('ans').value)); });
+$('ans').addEventListener('keydown', e => { if(e.key==='Enter' && !checked && !$('action').disabled) check(); });
+$('action').onclick = () => {
+  if(!checked) check();
+  else if(idx === qs.length-1) finish();
+  else { idx++; show(); }
+};
+$('again').onclick = start;
+start();
+</script>
+</body>
+</html>
