@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angle Pair Vocabulary Review</title>
+<style>
+  :root{
+    --bg:#eef3fb; --card:#fff; --ink:#1f2a3c; --muted:#5c6b82;
+    --blue:#4f8cff; --orange:#ff9f43; --green:#2e9e5b; --red:#d64545; --line:#d6dfed;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4}
+  .wrap{max-width:780px;margin:0 auto;padding:16px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  h1{font-size:1.4rem;margin:0}
+  .score{background:var(--ink);color:#fff;padding:6px 14px;border-radius:999px;font-weight:700;font-size:1.05rem}
+  .progress{height:10px;background:#dbe4f3;border-radius:999px;overflow:hidden;margin-bottom:6px}
+  .progress div{height:100%;width:0;background:var(--blue);transition:width .3s}
+  .qnum{color:var(--muted);font-size:.95rem;margin-bottom:10px}
+  .card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(30,50,90,.1)}
+  #prompt{font-size:1.25rem;font-weight:700;margin:0 0 4px}
+  .hint{color:var(--muted);font-size:.92rem;margin:0 0 12px}
+  .fig{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;margin:0 0 14px;padding:4px}
+  .fig svg{display:block;width:100%;height:auto;max-height:300px}
+  .fig svg text.lbl{font-size:15px;font-weight:700;fill:#1f2a3c;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+  .fig svg text.cap{font-size:14px;font-weight:700;text-anchor:middle}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:520px){.opts{grid-template-columns:1fr}}
+  .opt{display:flex;align-items:center;gap:10px;text-align:left;font:inherit;font-size:1.1rem;font-weight:600;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}
+  .opt:hover:not(:disabled){border-color:var(--blue)}
+  .opt .box{flex:none;width:24px;height:24px;border:2px solid #9aa9c2;border-radius:6px;display:grid;place-items:center;font-size:16px;color:#fff;background:#fff}
+  .opt.on{border-color:var(--blue);background:#eef4ff}
+  .opt.on .box{background:var(--blue);border-color:var(--blue)}
+  .opt.right{border-color:var(--green);background:#e8f7ee}
+  .opt.right .box{background:var(--green);border-color:var(--green)}
+  .opt.missed{border-color:var(--green);border-style:dashed;background:#f4fbf7}
+  .opt.missed .box{border-color:var(--green);color:var(--green);background:#fff}
+  .opt.wrong{border-color:var(--red);background:#fdeaea}
+  .opt.wrong .box{background:var(--red);border-color:var(--red)}
+  .opt:disabled{cursor:default}
+  .tag{margin-left:auto;font-size:.78rem;font-weight:700;color:var(--green)}
+  .opt.wrong .tag{color:var(--red)}
+  #feedback{margin-top:14px;padding:12px 14px;border-radius:12px;font-size:1.02rem}
+  #feedback.good{background:#e8f7ee;border:1px solid #b5e2c8}
+  #feedback.bad{background:#fdf0ea;border:1px solid #f1c7b4}
+  #feedback .v{font-weight:800;font-size:1.12rem;display:block;margin-bottom:4px}
+  .btn{display:block;width:100%;margin-top:14px;font:inherit;font-size:1.15rem;font-weight:800;padding:13px;border:0;border-radius:12px;background:var(--blue);color:#fff;cursor:pointer}
+  .btn:disabled{background:#b9c6dd;cursor:not-allowed}
+  .big{font-size:3rem;font-weight:800;text-align:center;margin:6px 0}
+  .center{text-align:center}
+  .miss{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+  .miss .fig{max-width:420px}
+  .miss p{margin:4px 0}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📐 Angle Pair Vocabulary</h1>
+    <div class="score" id="score">Score: 0 / 0</div>
+  </header>
+
+  <div id="quiz">
+    <div class="progress"><div id="bar"></div></div>
+    <div class="qnum" id="qnum"></div>
+    <div class="card">
+      <p id="prompt"></p>
+      <p class="hint">Select <b>every</b> answer that fits. Some questions have more than one correct answer, and you need all of them.</p>
+      <div class="fig" id="fig"></div>
+      <div class="opts" id="opts"></div>
+      <div id="feedback" hidden></div>
+      <button class="btn" id="action" disabled>Check Answer</button>
+    </div>
+  </div>
+
+  <div id="results" class="card" hidden>
+    <div class="center">
+      <h2 style="margin:0">Review complete!</h2>
+      <div class="big" id="final"></div>
+      <p id="msg" style="font-size:1.1rem"></p>
+    </div>
+    <div id="missedList"></div>
+    <button class="btn" id="again">Play Again (new order)</button>
+  </div>
+</div>
+
+<script>
+const NAMES = {comp:'Complementary', supp:'Supplementary', adj:'Adjacent', vert:'Vertical', none:'None of these'};
+const ORDER = ['comp','supp','adj','vert','none'];
+const BLUE = '#4f8cff', ORANGE = '#ff9f43';
+
+/* ---------- drawing helpers ---------- */
+const rad = d => d*Math.PI/180;
+const P = (cx,cy,r,d) => [cx + r*Math.cos(rad(d)), cy - r*Math.sin(rad(d))];
+const f = n => n.toFixed(1);
+
+function ray(cx,cy,d,L){
+  const [x,y] = P(cx,cy,L,d);
+  return `<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(x)}" y2="${f(y)}" stroke="#2b3547" stroke-width="3" stroke-linecap="round"/>`;
+}
+function sector(cx,cy,r,a1,a2,fill){
+  const [x1,y1] = P(cx,cy,r,a1), [x2,y2] = P(cx,cy,r,a2);
+  const large = (a2-a1) > 180 ? 1 : 0;
+  const fl = fill === 'none' ? 'fill="#ffffff" fill-opacity="0"' : `fill="${fill}" fill-opacity="0.6"`;
+  return `<path d="M${f(cx)} ${f(cy)} L${f(x1)} ${f(y1)} A${r} ${r} 0 ${large} 0 ${f(x2)} ${f(y2)} Z" ${fl} stroke="#8a97ad" stroke-width="1"/>`;
+}
+function rightMark(cx,cy,a1,a2,s){
+  const p1 = P(cx,cy,s,a1), p2 = P(cx,cy,s,a2);
+  const p3 = [p1[0]+p2[0]-cx, p1[1]+p2[1]-cy];
+  return `<polyline points="${f(p1[0])},${f(p1[1])} ${f(p3[0])},${f(p3[1])} ${f(p2[0])},${f(p2[1])}" fill="none" stroke="#2b3547" stroke-width="2"/>`;
+}
+function label(cx,cy,r,mid,text){
+  const [x,y] = P(cx,cy,r,mid);
+  return `<text class="lbl" x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central">${text}</text>`;
+}
+function dot(cx,cy){ return `<circle cx="${f(cx)}" cy="${f(cy)}" r="4.5" fill="#2b3547"/>`; }
+const wrapSvg = inner => `<svg viewBox="0 0 420 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Angle diagram">${inner}</svg>`;
+
+/* ---------- scenes ---------- */
+// Two lines crossing. hl = indices (0-3) of the two highlighted angles, going around the point.
+function sceneIntersect(x, hl){
+  const cx = 210, cy = 120, R = 80, t0 = 15;
+  const b = [t0, t0+x, t0+180, t0+180+x, t0+360];
+  const meas = [x, 180-x, x, 180-x];
+  let s = '', l = '', m = '';
+  for(let i=0;i<4;i++){
+    const col = i===hl[0] ? BLUE : (i===hl[1] ? ORANGE : 'none');
+    s += sector(cx,cy,R,b[i],b[i+1],col);
+    l += label(cx,cy,50,(b[i]+b[i+1])/2, meas[i]+'°');
+    if(meas[i]===90) m += rightMark(cx,cy,b[i],b[i+1],15);
+  }
+  const rays = [t0, t0+x, t0+180, t0+180+x].map(d => ray(cx,cy,d,110)).join('');
+  return wrapSvg(s + rays + m + l + dot(cx,cy));
+}
+
+// A ray splitting a bigger angle into two adjacent angles (blue + orange).
+function sceneSplit(total, a){
+  const cx = total<=90 ? 120 : (total<180 ? 180 : 210), cy = 200, R = 80, L = 150;
+  let s = sector(cx,cy,R,0,a,BLUE) + sector(cx,cy,R,a,total,ORANGE);
+  let rays = ray(cx,cy,0,L) + ray(cx,cy,a,L) + ray(cx,cy,total,L);
+  let l = label(cx,cy,52,a/2,a+'°') + label(cx,cy,52,a+(total-a)/2,(total-a)+'°');
+  let m = total===90 ? rightMark(cx,cy,0,90,20) : '';
+  return wrapSvg(s + rays + m + l + dot(cx,cy));
+}
+
+// Two separate angles that are not touching.
+function sceneSeparate(a, b){
+  const y = 125, L = 80, R = 45;
+  const c1 = 110, t1 = 20, c2 = 300, t2 = 70;
+  let s = sector(c1,y,R,t1,t1+a,BLUE) + sector(c2,y,R,t2,t2+b,ORANGE);
+  let rays = ray(c1,y,t1,L)+ray(c1,y,t1+a,L)+ray(c2,y,t2,L)+ray(c2,y,t2+b,L);
+  let l = label(c1,y,66,t1+a/2,a+'°') + label(c2,y,66,t2+b/2,b+'°');
+  let cap = `<text class="cap" x="${c1}" y="222" fill="${BLUE}">Blue angle</text><text class="cap" x="${c2}" y="222" fill="#e07b00">Orange angle</text>`;
+  let div = `<line x1="210" y1="14" x2="210" y2="205" stroke="#cfd8e6" stroke-width="2" stroke-dasharray="6 6"/>`;
+  return wrapSvg(div + s + rays + l + dot(c1,y) + dot(c2,y) + cap);
+}
+
+/* ---------- questions ---------- */
+const PAIR = 'What kind of angle pair are the blue angle and the orange angle?';
+function buildQuestions(){
+  return [
+    {svg:sceneIntersect(65,[0,2]), prompt:PAIR, answer:['vert'],
+     why:'They sit across from each other where two lines cross. Opposite angles are vertical angles, and they are equal (65° = 65°). They are not next to each other, and 65° + 65° = 130°, so they are not complementary or supplementary.'},
+    {svg:sceneSplit(90,35), prompt:PAIR, answer:['comp','adj'],
+     why:'35° + 55° = 90°, so they are complementary. They also share a vertex and a side, so they are adjacent.'},
+    {svg:sceneSplit(180,120), prompt:PAIR, answer:['supp','adj'],
+     why:'120° + 60° = 180°, so they are supplementary. They share a vertex and a side, so they are adjacent too.'},
+    {svg:sceneSeparate(40,50), prompt:PAIR, answer:['comp'],
+     why:'40° + 50° = 90°, so they are complementary. They do not touch, so they are not adjacent.'},
+    {svg:sceneSeparate(105,75), prompt:PAIR, answer:['supp'],
+     why:'105° + 75° = 180°, so they are supplementary. They are far apart, so they are not adjacent.'},
+    {svg:sceneIntersect(130,[0,1]), prompt:PAIR, answer:['supp','adj'],
+     why:'130° + 50° = 180°, so they are supplementary. They are side by side and share a ray, so they are adjacent. They are not vertical because vertical angles are opposite each other.'},
+    {svg:sceneSplit(70,30), prompt:PAIR, answer:['adj'],
+     why:'They share a vertex and a side, so they are adjacent. But 30° + 40° = 70°, which is not 90° or 180°, so they are neither complementary nor supplementary.'},
+    {svg:sceneSeparate(50,60), prompt:PAIR, answer:['none'],
+     why:'50° + 60° = 110°, so they are not complementary or supplementary. They do not touch, and they are not opposite angles from crossing lines.'},
+    {svg:sceneIntersect(50,[1,3]), prompt:PAIR, answer:['vert'],
+     why:'These two are opposite each other where the lines cross, so they are vertical angles (both 130°).'},
+    {svg:sceneIntersect(90,[0,2]), prompt:PAIR, answer:['vert','supp'],
+     why:'They are opposite each other, so they are vertical. Also 90° + 90° = 180°, so they are supplementary. (They are not complementary, since 90° + 90° is not 90°.)'},
+    {svg:sceneSplit(90,62), prompt:PAIR, answer:['comp','adj'],
+     why:'62° + 28° = 90°, so they are complementary. They share a vertex and a side, so they are adjacent.'},
+    {svg:sceneSplit(180,45), prompt:PAIR, answer:['supp','adj'],
+     why:'45° + 135° = 180°, so they are supplementary. They share a vertex and a side, so they are adjacent.'},
+    {svg:sceneSeparate(25,65), prompt:PAIR, answer:['comp'],
+     why:'25° + 65° = 90°, so they are complementary. They are not touching, so they are not adjacent.'},
+    {svg:sceneSeparate(140,40), prompt:PAIR, answer:['supp'],
+     why:'140° + 40° = 180°, so they are supplementary. They are not touching, so they are not adjacent.'},
+    {svg:sceneSplit(120,70), prompt:PAIR, answer:['adj'],
+     why:'They share a vertex and a side, so they are adjacent. But 70° + 50° = 120°, which is not 90° or 180°.'},
+
+    {svg:'', prompt:'Which word describes two angles whose measures add up to 90°?', answer:['comp'],
+     why:'Complementary angles add to 90°. (Tip: C comes before S, and 90 comes before 180.)'},
+    {svg:'', prompt:'Which word describes two angles whose measures add up to 180°?', answer:['supp'],
+     why:'Supplementary angles add to 180°, which makes a straight line.'},
+    {svg:'', prompt:'Two angles share a vertex and a common side, and they do not overlap. What are they called?', answer:['adj'],
+     why:'Angles that sit side by side sharing a vertex and a side are adjacent.'},
+    {svg:'', prompt:'Two lines cross, making four angles. Angles directly across from each other are called what?', answer:['vert'],
+     why:'Angles opposite each other when two lines cross are vertical angles. They are always equal.'},
+    {svg:'', prompt:'Two angles share a vertex and a common side, and their measures add up to 180°. Which words describe them?', answer:['supp','adj'],
+     why:'Sharing a vertex and a side makes them adjacent, and adding to 180° makes them supplementary. Together they form a straight line.'}
+  ];
+}
+
+/* ---------- game logic ---------- */
+let qs = [], idx = 0, sel = new Set(), checked = false, correct = 0, tried = 0, missed = [];
+const $ = id => document.getElementById(id);
+
+function shuffle(a){
+  a = a.slice();
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+  return a;
+}
+const listNames = keys => keys.map(k => NAMES[k]).join(' + ');
+
+function start(){
+  qs = shuffle(buildQuestions());
+  idx = 0; correct = 0; tried = 0; missed = [];
+  $('quiz').hidden = false; $('results').hidden = true;
+  show();
+}
+
+function show(){
+  const q = qs[idx];
+  sel = new Set(); checked = false;
+  $('qnum').textContent = `Question ${idx+1} of ${qs.length}`;
+  $('bar').style.width = (idx/qs.length*100) + '%';
+  $('score').textContent = `Score: ${correct} / ${tried}`;
+  $('prompt').textContent = q.prompt;
+  $('fig').innerHTML = q.svg; $('fig').hidden = !q.svg;
+  const box = $('opts'); box.innerHTML = '';
+  ORDER.forEach(k => {
+    const b = document.createElement('button');
+    b.className = 'opt'; b.dataset.k = k; b.type = 'button';
+    b.setAttribute('aria-pressed','false');
+    b.innerHTML = `<span class="box"></span><span>${NAMES[k]}</span><span class="tag"></span>`;
+    b.onclick = () => toggle(k);
+    box.appendChild(b);
+  });
+  $('feedback').hidden = true;
+  $('action').textContent = 'Check Answer';
+  $('action').disabled = true;
+}
+
+function toggle(k){
+  if(checked) return;
+  if(sel.has(k)) sel.delete(k);
+  else {
+    if(k === 'none') sel.clear(); else sel.delete('none');
+    sel.add(k);
+  }
+  document.querySelectorAll('.opt').forEach(b => {
+    const on = sel.has(b.dataset.k);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+    b.querySelector('.box').textContent = on ? '✓' : '';
+  });
+  $('action').disabled = sel.size === 0;
+}
+
+function check(){
+  const q = qs[idx], ans = new Set(q.answer);
+  const ok = ans.size === sel.size && [...ans].every(k => sel.has(k));
+  checked = true; tried++; if(ok) correct++; else missed.push(q);
+  document.querySelectorAll('.opt').forEach(b => {
+    const k = b.dataset.k, tag = b.querySelector('.tag');
+    b.disabled = true; b.classList.remove('on');
+    const box = b.querySelector('.box');
+    if(ans.has(k) && sel.has(k)){ b.classList.add('right'); box.textContent = '✓'; tag.textContent = 'Correct'; }
+    else if(ans.has(k)){ b.classList.add('missed'); box.textContent = '!'; tag.textContent = 'You missed this one'; }
+    else if(sel.has(k)){ b.classList.add('wrong'); box.textContent = '✗'; tag.textContent = 'Not a match'; }
+    else box.textContent = '';
+  });
+  const fb = $('feedback');
+  fb.className = ok ? 'good' : 'bad';
+  fb.innerHTML = (ok ? '<span class="v">✅ Correct!</span>' : `<span class="v">❌ Not quite. Right answer: ${listNames(q.answer)}</span>`) + q.why;
+  fb.hidden = false;
+  $('score').textContent = `Score: ${correct} / ${tried}`;
+  $('bar').style.width = ((idx+1)/qs.length*100) + '%';
+  $('action').textContent = idx === qs.length-1 ? 'See Results' : 'Next Question →';
+  $('action').disabled = false;
+}
+
+function finish(){
+  $('quiz').hidden = true; $('results').hidden = false;
+  $('final').textContent = `${correct} / ${qs.length}`;
+  const pct = correct/qs.length;
+  $('msg').textContent = pct === 1 ? 'Perfect! You really know your angle pairs. 🌟'
+    : pct >= .8 ? 'Great work! Look over the ones you missed below.'
+    : pct >= .6 ? 'Good effort! Review the ones below and try again.'
+    : 'Keep practicing! Read the explanations below, then play again.';
+  const list = $('missedList');
+  list.innerHTML = missed.length ? '<h3>Questions to review</h3>' : '';
+  missed.forEach(q => {
+    const d = document.createElement('div'); d.className = 'miss';
+    d.innerHTML = `<p><b>${q.prompt}</b></p>` + (q.svg ? `<div class="fig">${q.svg}</div>` : '') +
+      `<p><b>Answer:</b> ${listNames(q.answer)}</p><p>${q.why}</p>`;
+    list.appendChild(d);
+  });
+  window.scrollTo(0,0);
+}
+
+$('action').onclick = () => {
+  if(!checked) check();
+  else if(idx === qs.length-1) finish();
+  else { idx++; show(); }
+};
+$('again').onclick = start;
+start();
+</script>
+</body>
+</html>
