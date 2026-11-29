@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integer Blitz</title>
+<style>
+  :root {
+    --bg: #14163a;
+    --panel: #1f2257;
+    --accent: #ffd23f;
+    --good: #3ddc97;
+    --bad: #ff5c7a;
+    --text: #f4f4ff;
+    --muted: #a9acd6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #2b2f7a 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .card {
+    width: 100%;
+    max-width: 560px;
+    background: var(--panel);
+    border-radius: 22px;
+    padding: 28px 24px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.45);
+    text-align: center;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 2.6rem;
+    letter-spacing: 1px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  h1 span { color: var(--text); }
+  p { color: var(--muted); line-height: 1.5; margin: 8px 0; }
+  .rules { text-align: left; display: inline-block; margin: 10px auto 18px; }
+  .rules li { margin: 4px 0; color: var(--text); }
+  button {
+    font: inherit;
+    font-weight: 700;
+    font-size: 1.2rem;
+    padding: 14px 34px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--accent);
+    color: #1a1a1a;
+    cursor: pointer;
+    transition: transform .08s;
+  }
+  button:hover { transform: scale(1.04); }
+  button:active { transform: scale(.97); }
+  .hidden { display: none !important; }
+
+  .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .stat { background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 16px; min-width: 110px; }
+  .stat small { display: block; color: var(--muted); font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; }
+  .stat b { font-size: 1.6rem; }
+  #timer.low { color: var(--bad); animation: pulse .5s infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .45; } }
+
+  .bar { height: 10px; background: rgba(255,255,255,.1); border-radius: 6px; overflow: hidden; margin-bottom: 22px; }
+  #bar-fill { height: 100%; width: 100%; background: var(--good); transition: width .25s linear, background .3s; }
+
+  #problem {
+    font-size: 3.2rem;
+    font-weight: 800;
+    margin: 12px 0 20px;
+    min-height: 4rem;
+    white-space: nowrap;
+  }
+  #answer {
+    font: inherit;
+    font-size: 2.2rem;
+    width: 190px;
+    text-align: center;
+    padding: 10px;
+    border-radius: 14px;
+    border: 3px solid var(--accent);
+    background: #11133a;
+    color: var(--text);
+    outline: none;
+  }
+  #answer.wrong { border-color: var(--bad); animation: shake .3s; }
+  #answer.right { border-color: var(--good); }
+  @keyframes shake {
+    25% { transform: translateX(-8px); } 75% { transform: translateX(8px); }
+  }
+  #feedback { min-height: 1.8rem; margin-top: 14px; font-weight: 700; font-size: 1.1rem; }
+  .ok { color: var(--good); } .no { color: var(--bad); }
+  .hint { font-size: .85rem; margin-top: 6px; }
+
+  .big { font-size: 5rem; font-weight: 800; color: var(--accent); line-height: 1; margin: 10px 0 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: .95rem; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  th { color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; }
+  .missed { text-align: left; max-height: 160px; overflow: auto; background: rgba(0,0,0,.2); border-radius: 12px; padding: 10px 14px; margin: 10px 0 16px; font-size: .95rem; }
+  .missed div { padding: 2px 0; }
+  .newbest { color: var(--good); font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- START -->
+  <div id="start">
+    <h1>Integer <span>Blitz</span></h1>
+    <p>How many integer problems can you solve in <b>100 seconds</b>?</p>
+    <ul class="rules">
+      <li>Add, subtract, multiply and divide</li>
+      <li>Numbers range from −20 to 20</li>
+      <li>Type your answer and press <b>Enter</b></li>
+      <li>Use the <b>−</b> key for negative answers</li>
+      <li>Every round has all-new problems!</li>
+    </ul>
+    <div><button id="start-btn">Start!</button></div>
+    <p id="best-line" class="hint"></p>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="hidden">
+    <div class="hud">
+      <div class="stat"><small>Time</small><b id="timer">100</b></div>
+      <div class="stat"><small>Correct</small><b id="score">0</b></div>
+    </div>
+    <div class="bar"><div id="bar-fill"></div></div>
+    <div id="problem"></div>
+    <input id="answer" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer">
+    <div id="feedback"></div>
+    <p class="hint">Press Enter to submit. Wrong answers just move you on.</p>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results" class="hidden">
+    <h1>Time's <span>Up!</span></h1>
+    <div class="big" id="final-score">0</div>
+    <p>correct answers</p>
+    <p id="final-detail"></p>
+    <p id="best-msg"></p>
+    <table>
+      <thead><tr><th>Operation</th><th>Correct</th><th>Tried</th></tr></thead>
+      <tbody id="breakdown"></tbody>
+    </table>
+    <div id="missed-wrap" class="hidden">
+      <p style="text-align:left;margin-bottom:0">Review these:</p>
+      <div class="missed" id="missed"></div>
+    </div>
+    <button id="again-btn">Play Again (new problems)</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var GAME_SECONDS = 100;
+  var MIN = -20, MAX = 20;
+  var STORE_KEY = "integerBlitz.seen.v1";
+  var BEST_KEY = "integerBlitz.best.v1";
+  var OPS = ["+", "−", "×", "÷"];
+
+  // ---- storage helpers (safe if localStorage is blocked) ----
+  var memSeen = {};
+  var memBest = 0;
+  function loadSeen() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return memSeen;
+  }
+  function saveSeen(obj) {
+    memSeen = obj;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  function loadBest() {
+    try {
+      var b = parseInt(localStorage.getItem(BEST_KEY), 10);
+      if (!isNaN(b)) return b;
+    } catch (e) {}
+    return memBest;
+  }
+  function saveBest(n) {
+    memBest = n;
+    try { localStorage.setItem(BEST_KEY, String(n)); } catch (e) {}
+  }
+
+  var seen = loadSeen(); // keys of problems already shown in earlier rounds
+
+  // ---- problem generation ----
+  function rnd(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+
+  function makeCandidate() {
+    var op = OPS[rnd(0, 3)];
+    var a, b, ans;
+    if (op === "÷") {
+      // both integers within range, exact integer quotient, no division by zero
+      do {
+        b = rnd(MIN, MAX);
+      } while (b === 0);
+      var maxMult = Math.floor(MAX / Math.abs(b));
+      var q = rnd(-maxMult, maxMult);
+      a = q * b;
+      ans = q;
+    } else {
+      a = rnd(MIN, MAX);
+      b = rnd(MIN, MAX);
+      if (op === "+") ans = a + b;
+      else if (op === "−") ans = a - b;
+      else ans = a * b;
+    }
+    return { op: op, a: a, b: b, ans: ans, key: op + "|" + a + "|" + b };
+  }
+
+  var roundSeen = {};
+  function nextProblem() {
+    for (var i = 0; i < 400; i++) {
+      var p = makeCandidate();
+      if (!seen[p.key] && !roundSeen[p.key]) {
+        roundSeen[p.key] = true;
+        seen[p.key] = true;
+        saveSeen(seen);
+        return p;
+      }
+    }
+    // Pool basically exhausted: start fresh (keeps this round's problems unique)
+    seen = {};
+    for (var k in roundSeen) seen[k] = true;
+    saveSeen(seen);
+    for (var j = 0; j < 400; j++) {
+      var q = makeCandidate();
+      if (!roundSeen[q.key]) {
+        roundSeen[q.key] = true;
+        seen[q.key] = true;
+        saveSeen(seen);
+        return q;
+      }
+    }
+    return makeCandidate();
+  }
+
+  function fmt(n) { return n < 0 ? "(−" + Math.abs(n) + ")" : String(n); }
+  function fmtFirst(n) { return n < 0 ? "−" + Math.abs(n) : String(n); }
+  function showText(p) { return fmtFirst(p.a) + " " + p.op + " " + fmt(p.b); }
+  function fmtAns(n) { return n < 0 ? "−" + Math.abs(n) : String(n); }
+
+  // ---- elements ----
+  var $ = function (id) { return document.getElementById(id); };
+  var startEl = $("start"), gameEl = $("game"), resultsEl = $("results");
+  var timerEl = $("timer"), scoreEl = $("score"), barFill = $("bar-fill");
+  var problemEl = $("problem"), answerEl = $("answer"), feedbackEl = $("feedback");
+
+  // ---- state ----
+  var current, score, attempted, endTime, tick, running;
+  var stats, missed;
+
+  function resetStats() {
+    stats = {};
+    OPS.forEach(function (o) { stats[o] = { right: 0, tried: 0 }; });
+    missed = [];
+  }
+
+  function show(el) {
+    [startEl, gameEl, resultsEl].forEach(function (e) { e.classList.add("hidden"); });
+    el.classList.remove("hidden");
+  }
+
+  function startGame() {
+    roundSeen = {};
+    score = 0; attempted = 0; running = true;
+    resetStats();
+    scoreEl.textContent = "0";
+    feedbackEl.textContent = "";
+    show(gameEl);
+    endTime = Date.now() + GAME_SECONDS * 1000;
+    updateClock();
+    clearInterval(tick);
+    tick = setInterval(updateClock, 100);
+    newProblem();
+  }
+
+  function newProblem() {
+    current = nextProblem();
+    problemEl.textContent = showText(current) + " = ?";
+    answerEl.value = "";
+    answerEl.className = "";
+    answerEl.focus();
+  }
+
+  function updateClock() {
+    var left = Math.max(0, endTime - Date.now());
+    var secs = Math.ceil(left / 1000);
+    timerEl.textContent = secs;
+    timerEl.className = secs <= 10 ? "low" : "";
+    var pct = left / (GAME_SECONDS * 1000) * 100;
+    barFill.style.width = pct + "%";
+    barFill.style.background = secs <= 10 ? "var(--bad)" : (secs <= 30 ? "var(--accent)" : "var(--good)");
+    if (left <= 0) endGame();
+  }
+
+  function parseAnswer(s) {
+    s = s.trim().replace(/[−–—]/g, "-").replace(/\s+/g, "");
+    if (!/^-?\d+$/.test(s)) return null;
+    return parseInt(s, 10);
+  }
+
+  function submit() {
+    if (!running) return;
+    var val = parseAnswer(answerEl.value);
+    if (val === null) {
+      answerEl.classList.add("wrong");
+      setTimeout(function () { answerEl.classList.remove("wrong"); }, 300);
+      return; // ignore empty / invalid input, let them retry
+    }
+    attempted++;
+    var s = stats[current.op];
+    s.tried++;
+    if (val === current.ans) {
+      score++; s.right++;
+      scoreEl.textContent = score;
+      feedbackEl.innerHTML = '<span class="ok">✓ Correct!</span>';
+    } else {
+      missed.push(showText(current) + " = " + fmtAns(current.ans) + "  (you said " + fmtAns(val) + ")");
+      feedbackEl.innerHTML = '<span class="no">✗ ' + showText(current) + " = " + fmtAns(current.ans) + "</span>";
+    }
+    newProblem();
+  }
+
+  function endGame() {
+    if (!running) return;
+    running = false;
+    clearInterval(tick);
+    $("final-score").textContent = score;
+    var pct = attempted ? Math.round(score / attempted * 100) : 0;
+    $("final-detail").textContent = attempted + " attempted • " + pct + "% accuracy";
+
+    var best = loadBest();
+    if (score > best) {
+      saveBest(score);
+      $("best-msg").innerHTML = '<span class="newbest">🏆 New personal best on this device!</span>';
+    } else {
+      $("best-msg").textContent = "Best on this device: " + best;
+    }
+
+    var tbody = $("breakdown");
+    tbody.innerHTML = "";
+    OPS.forEach(function (o) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + o + "</td><td>" + stats[o].right + "</td><td>" + stats[o].tried + "</td>";
+      tbody.appendChild(tr);
+    });
+
+    var mw = $("missed-wrap"), md = $("missed");
+    md.innerHTML = "";
+    if (missed.length) {
+      missed.forEach(function (m) {
+        var d = document.createElement("div");
+        d.textContent = m;
+        md.appendChild(d);
+      });
+      mw.classList.remove("hidden");
+    } else {
+      mw.classList.add("hidden");
+    }
+    show(resultsEl);
+    $("again-btn").focus();
+  }
+
+  // ---- events ----
+  $("start-btn").addEventListener("click", startGame);
+  $("again-btn").addEventListener("click", startGame);
+  answerEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); submit(); }
+  });
+  // keep only digits and minus signs
+  answerEl.addEventListener("input", function () {
+    answerEl.value = answerEl.value.replace(/[^0-9\-−]/g, "");
+  });
+  document.addEventListener("click", function () {
+    if (running) answerEl.focus();
+  });
+
+  var b = loadBest();
+  if (b > 0) $("best-line").textContent = "Best on this device: " + b;
+})();
+</script>
+</body>
+</html>
