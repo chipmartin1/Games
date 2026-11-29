@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diameter &amp; Radius Practice</title>
+<style>
+  :root {
+    --bg: #eef6fb;
+    --card: #ffffff;
+    --ink: #1d2b3a;
+    --muted: #5d7287;
+    --blue: #2a7de1;
+    --blue-dark: #1b5fb4;
+    --good: #2e9e5b;
+    --good-bg: #e2f6ea;
+    --bad: #d6453d;
+    --bad-bg: #fde6e4;
+    --line: #d3e1ee;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", "Trebuchet MS", system-ui, sans-serif;
+    min-height: 100vh;
+  }
+  /* sticky score header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--blue);
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,.18);
+  }
+  header h1 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+  #score-box { font-size: 1.5rem; font-weight: 800; letter-spacing: .5px; }
+  #score-box small { font-size: .75rem; font-weight: 600; opacity: .85; margin-right: 6px; text-transform: uppercase; }
+  .progress { height: 6px; background: rgba(255,255,255,.35); }
+  #progress-fill { height: 100%; width: 0; background: #ffd23f; transition: width .3s; }
+
+  main { max-width: 640px; margin: 22px auto; padding: 0 16px 40px; }
+  .card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 26px 24px;
+    box-shadow: 0 8px 26px rgba(30,60,100,.12);
+  }
+  .qnum { color: var(--muted); font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .qtext { font-size: 1.45rem; line-height: 1.4; margin: 10px 0 16px; font-weight: 600; }
+  .diagram { text-align: center; margin: 6px 0 14px; }
+  .diagram svg { max-width: 260px; width: 100%; height: auto; }
+
+  .choices { display: grid; gap: 10px; }
+  .choice {
+    font: inherit;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: left;
+    padding: 14px 18px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color .1s, background .1s, transform .05s;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--blue); background: #f2f8ff; }
+  .choice:active:not(:disabled) { transform: scale(.99); }
+  .choice:disabled { cursor: default; }
+  .choice.correct { border-color: var(--good); background: var(--good-bg); }
+  .choice.wrong { border-color: var(--bad); background: var(--bad-bg); }
+
+  #feedback { min-height: 1.6rem; margin: 14px 0 4px; font-weight: 700; font-size: 1.05rem; }
+  #feedback.ok { color: var(--good); }
+  #feedback.no { color: var(--bad); }
+
+  .btn {
+    font: inherit;
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: 12px 28px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--blue);
+    color: #fff;
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--blue-dark); }
+  .btn[hidden] { display: none; }
+  .actions { margin-top: 10px; text-align: right; }
+
+  .hidden { display: none !important; }
+  .center { text-align: center; }
+  .big { font-size: 4rem; font-weight: 800; color: var(--blue); margin: 6px 0; }
+  .tip { background: #fff8dc; border-left: 5px solid #ffd23f; padding: 10px 14px; border-radius: 8px; text-align: left; margin: 16px 0; }
+  .rule { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Diameter &amp; Radius Practice</h1>
+  <div id="score-box"><small>Score</small><span id="correct">0</span>/<span id="tried">0</span></div>
+</header>
+<div class="progress"><div id="progress-fill"></div></div>
+
+<main>
+
+  <!-- INTRO -->
+  <section id="intro" class="card center">
+    <h2 style="margin-top:0">Ready to practice?</h2>
+    <p>This set has <b>40 questions</b>. Some ask you to decide whether something is a <b>radius</b> or a <b>diameter</b>. Others ask you to find one when you're given the other.</p>
+    <div class="tip">
+      <div class="rule">Remember:</div>
+      The <b>radius</b> goes from the center to the edge.<br>
+      The <b>diameter</b> goes all the way across through the center.<br>
+      <b>Diameter = 2 × radius</b>, so <b>radius = diameter ÷ 2</b>.
+    </div>
+    <button class="btn" id="start-btn">Start</button>
+  </section>
+
+  <!-- QUESTION -->
+  <section id="quiz" class="card hidden">
+    <div class="qnum" id="qnum"></div>
+    <div class="qtext" id="qtext"></div>
+    <div class="diagram" id="diagram"></div>
+    <div class="choices" id="choices"></div>
+    <div id="feedback" aria-live="polite"></div>
+    <div class="actions"><button class="btn" id="next-btn" hidden>Next</button></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="card center hidden">
+    <h2 style="margin-top:0">All done!</h2>
+    <div class="big"><span id="final-correct">0</span>/40</div>
+    <p id="final-msg"></p>
+    <p id="final-breakdown"></p>
+    <button class="btn" id="again-btn">Practice again</button>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  var TOTAL = 40;
+
+  // ---------- helpers ----------
+  function rnd(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+  function pick(arr) { return arr[rnd(0, arr.length - 1)]; }
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = rnd(0, i);
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function unique(arr) {
+    var out = [];
+    arr.forEach(function (x) { if (out.indexOf(x) === -1) out.push(x); });
+    return out;
+  }
+
+  // ---------- question content ----------
+  // Verbal descriptions: answer is "Radius" or "Diameter"
+  var VERBAL = [
+    { t: "A sprinkler in the middle of a circular lawn sprays water straight out to the edge of the lawn. The distance the water travels is the lawn's...", a: "Radius" },
+    { t: "A straight rope is stretched all the way across a circular pond, passing through the exact center. The length of the rope is the pond's...", a: "Diameter" },
+    { t: "A pizza is cut in half, straight through the center. The length of the cut is the pizza's...", a: "Diameter" },
+    { t: "The distance from the center of a clock to the tip of the minute hand, which just reaches the edge, is the clock's...", a: "Radius" },
+    { t: "The distance from the hub of a bicycle wheel to the outside of the tire is the wheel's...", a: "Radius" },
+    { t: "The widest distance across a round coin, measured through its center, is the coin's...", a: "Diameter" },
+    { t: "A straight path crosses a circular park, going right through the middle. The length of the path is the park's...", a: "Diameter" },
+    { t: "A dog is tied to a pole at the center of a circular yard, and the leash just reaches the fence. The length of the leash is the yard's...", a: "Radius" }
+  ];
+
+  // Picture questions: draw a segment that is a radius or a diameter
+  function circleSVG(kind) {
+    var angle = rnd(0, 359) * Math.PI / 180;
+    var cx = 120, cy = 120, r = 90;
+    var x1, y1, x2, y2;
+    if (kind === "Radius") {
+      x1 = cx; y1 = cy;
+      x2 = cx + r * Math.cos(angle); y2 = cy + r * Math.sin(angle);
+    } else {
+      x1 = cx - r * Math.cos(angle); y1 = cy - r * Math.sin(angle);
+      x2 = cx + r * Math.cos(angle); y2 = cy + r * Math.sin(angle);
+    }
+    return '<svg viewBox="0 0 240 240" role="img" aria-label="A circle with a red line segment drawn on it">' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#e8f3ff" stroke="#2a7de1" stroke-width="4"/>' +
+      '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#d6453d" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="' + x1.toFixed(1) + '" cy="' + y1.toFixed(1) + '" r="5" fill="#d6453d"/>' +
+      '<circle cx="' + x2.toFixed(1) + '" cy="' + y2.toFixed(1) + '" r="5" fill="#d6453d"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#1d2b3a"/>' +
+      '<text x="' + (cx + 8) + '" y="' + (cy - 8) + '" font-size="13" fill="#1d2b3a" font-family="Segoe UI, sans-serif">center</text>' +
+      '</svg>';
+  }
+
+  var OBJECTS = [
+    "a circle", "a round table", "a circular pool", "a pizza", "a round clock",
+    "a bicycle wheel", "a circular garden", "a trampoline", "a round rug",
+    "a Frisbee", "a circular fountain", "a manhole cover", "a round pie",
+    "a circular playground", "a drum"
+  ];
+  var UNITS = ["meters", "centimeters", "inches", "feet", "yards", "millimeters"];
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function makeDtoR() {
+    var d = pick([4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 30, 36, 40, 50, 60, 80, 100]);
+    var u = pick(UNITS), obj = pick(OBJECTS);
+    var correct = d / 2;
+    var opts = unique([correct, d, d * 2]);
+    return {
+      t: "If " + obj + " has a diameter of " + d + " " + u + ", what is its radius?",
+      opts: opts.map(function (n) { return n + " " + u; }),
+      a: correct + " " + u,
+      kind: "Find the radius",
+      explain: "The radius is half the diameter: " + d + " ÷ 2 = " + correct + "."
+    };
+  }
+
+  function makeRtoD() {
+    var r = pick([2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 18, 20, 25, 30, 40, 50]);
+    var u = pick(UNITS), obj = pick(OBJECTS);
+    var correct = r * 2;
+    var third = pick([r * 4, r + 2, r * 3]);
+    var opts = unique([correct, r, third]);
+    return {
+      t: "If " + obj + " has a radius of " + r + " " + u + ", what is its diameter?",
+      opts: opts.map(function (n) { return n + " " + u; }),
+      a: correct + " " + u,
+      kind: "Find the diameter",
+      explain: "The diameter is twice the radius: " + r + " × 2 = " + correct + "."
+    };
+  }
+
+  function makeVerbal(v) {
+    return {
+      t: v.t,
+      opts: ["Radius", "Diameter"],
+      a: v.a,
+      kind: "Radius or diameter?",
+      explain: v.a === "Radius"
+        ? "It goes from the center to the edge, so it is a radius."
+        : "It goes all the way across through the center, so it is a diameter."
+    };
+  }
+
+  function makePicture() {
+    var kind = pick(["Radius", "Diameter"]);
+    return {
+      t: "The red line segment in the circle is a...",
+      svg: circleSVG(kind),
+      opts: ["Radius", "Diameter"],
+      a: kind,
+      kind: "Radius or diameter?",
+      explain: kind === "Radius"
+        ? "It goes from the center to the edge, so it is a radius."
+        : "It goes all the way across through the center, so it is a diameter."
+    };
+  }
+
+  function buildSet() {
+    var qs = [];
+    var verbal = shuffle(VERBAL).slice(0, 6);
+    verbal.forEach(function (v) { qs.push(makeVerbal(v)); });
+    for (var i = 0; i < 6; i++) qs.push(makePicture());
+    for (var j = 0; j < 14; j++) qs.push(makeDtoR());
+    for (var k = 0; k < 14; k++) qs.push(makeRtoD());
+    return shuffle(qs); // 6 + 6 + 14 + 14 = 40
+  }
+
+  // ---------- state & elements ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var introEl = $("intro"), quizEl = $("quiz"), resultsEl = $("results");
+  var questions, idx, correctCount, tried, answered;
+  var byKind;
+
+  function setScore() {
+    $("correct").textContent = correctCount;
+    $("tried").textContent = tried;
+    $("progress-fill").style.width = (tried / TOTAL * 100) + "%";
+  }
+
+  function start() {
+    questions = buildSet();
+    idx = 0; correctCount = 0; tried = 0; answered = false;
+    byKind = {};
+    setScore();
+    introEl.classList.add("hidden");
+    resultsEl.classList.add("hidden");
+    quizEl.classList.remove("hidden");
+    window.scrollTo(0, 0);
+    showQuestion();
+  }
+
+  function showQuestion() {
+    answered = false;
+    var q = questions[idx];
+    $("qnum").textContent = "Question " + (idx + 1) + " of " + TOTAL;
+    $("qtext").textContent = q.t;
+    $("diagram").innerHTML = q.svg || "";
+    $("feedback").textContent = "";
+    $("feedback").className = "";
+    $("next-btn").hidden = true;
+    $("next-btn").textContent = idx === TOTAL - 1 ? "See results" : "Next";
+
+    var opts = q.opts.length === 2 ? q.opts : shuffle(q.opts);
+    var box = $("choices");
+    box.innerHTML = "";
+    opts.forEach(function (text) {
+      var b = document.createElement("button");
+      b.className = "choice";
+      b.type = "button";
+      b.textContent = text;
+      b.addEventListener("click", function () { choose(b, text); });
+      box.appendChild(b);
+    });
+  }
+
+  function choose(btn, text) {
+    if (answered) return;
+    answered = true;
+    var q = questions[idx];
+    tried++;
+    var stat = byKind[q.kind] || (byKind[q.kind] = { right: 0, tried: 0 });
+    stat.tried++;
+
+    var isRight = (text === q.a);
+    if (isRight) { correctCount++; stat.right++; }
+
+    Array.prototype.forEach.call($("choices").children, function (c) {
+      c.disabled = true;
+      if (c.textContent === q.a) c.classList.add("correct");
+    });
+    if (!isRight) btn.classList.add("wrong");
+
+    var fb = $("feedback");
+    fb.className = isRight ? "ok" : "no";
+    fb.textContent = (isRight ? "✓ Correct! " : "✗ Not quite. ") + q.explain;
+    setScore();
+    $("next-btn").hidden = false;
+    $("next-btn").focus();
+  }
+
+  function next() {
+    if (!answered) return;
+    idx++;
+    if (idx >= TOTAL) return finish();
+    showQuestion();
+  }
+
+  function finish() {
+    quizEl.classList.add("hidden");
+    resultsEl.classList.remove("hidden");
+    $("final-correct").textContent = correctCount;
+    var pct = correctCount / TOTAL;
+    $("final-msg").textContent =
+      pct === 1 ? "Perfect score! 🎉" :
+      pct >= 0.85 ? "Great work! You really know your circles." :
+      pct >= 0.65 ? "Good job! A little more practice will help." :
+      "Keep practicing. Remember: diameter = 2 × radius.";
+    var parts = [];
+    ["Radius or diameter?", "Find the radius", "Find the diameter"].forEach(function (k) {
+      var s = byKind[k];
+      if (s) parts.push(k + ": " + s.right + "/" + s.tried);
+    });
+    $("final-breakdown").textContent = parts.join("   •   ");
+    window.scrollTo(0, 0);
+  }
+
+  $("start-btn").addEventListener("click", start);
+  $("again-btn").addEventListener("click", start);
+  $("next-btn").addEventListener("click", next);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !$("next-btn").hidden) { e.preventDefault(); next(); }
+  });
+})();
+</script>
+</body>
+</html>
