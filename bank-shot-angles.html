@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank Shot – Angle Billiards</title>
+<style>
+  :root{
+    --bg:#0e1a2b; --card:#16263d; --ink:#f3f7ff; --muted:#9db0cc;
+    --yel:#ffd54a; --pnk:#ff7ab6; --good:#4cf08a; --bad:#ff7b7b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 50% 0%,#1b3358,var(--bg) 60%);color:var(--ink);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  .wrap{max-width:980px;margin:0 auto;padding:14px 14px 30px}
+  header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+  h1{margin:0;font-size:26px;letter-spacing:.3px}
+  h1 span{font-weight:500;color:var(--muted);font-size:18px;margin-left:6px}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pill{background:var(--card);border:1px solid #2b4266;border-radius:999px;padding:6px 14px;font-size:15px;color:var(--muted)}
+  .pill b{color:var(--ink);font-size:18px;margin-left:4px}
+  .pill select{background:#0f1c30;color:var(--ink);border:1px solid #2b4266;border-radius:8px;font-size:15px;padding:2px 4px;margin-left:6px}
+  canvas{width:100%;height:auto;aspect-ratio:960/560;display:block;border-radius:16px;
+         box-shadow:0 10px 30px rgba(0,0,0,.45);touch-action:none;cursor:crosshair}
+  #panel{background:var(--card);border:1px solid #2b4266;border-radius:14px;margin-top:12px;padding:14px 16px;min-height:132px}
+  #msg{font-size:18px;line-height:1.45}
+  .yel{color:var(--yel);font-weight:700}
+  .pnk{color:var(--pnk);font-weight:700}
+  #answerRow{display:none;align-items:center;gap:10px;margin-top:12px}
+  #ans{width:100px;font-size:26px;padding:6px 10px;border-radius:10px;border:2px solid var(--pnk);background:#0f1c30;color:var(--ink);text-align:center}
+  #ans:focus{outline:none;box-shadow:0 0 0 3px rgba(255,122,182,.35)}
+  #answerRow .deg{font-size:26px}
+  #ans2{width:100px;font-size:26px;padding:6px 10px;border-radius:10px;border:2px solid #5cc8ff;background:#0f1c30;color:var(--ink);text-align:center;display:none}
+  #ans2:focus{outline:none;box-shadow:0 0 0 3px rgba(92,200,255,.35)}
+  .lab{font-size:15px;font-weight:700}
+  .blu{color:#5cc8ff;font-weight:700}
+  .b2,.b3{display:none}
+  #ans3{width:100px;font-size:26px;padding:6px 10px;border-radius:10px;border:2px solid #ffa94d;background:#0f1c30;color:var(--ink);text-align:center;display:none}
+  #ans3:focus{outline:none;box-shadow:0 0 0 3px rgba(255,169,77,.35)}
+  .lab.ora{color:#ffa94d}
+  .ora{color:#ffa94d;font-weight:700}
+  .three #ans3,.three .b3{display:inline-block}
+  #streakPill.hot{border-color:#ffa94d;color:#ffd9a8}
+  #streakPill.pop b{animation:pop .5s}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.7)}100%{transform:scale(1)}}
+  .both #ans2,.both .b2{display:inline-block}
+  button{font-size:18px;font-weight:700;border:0;border-radius:10px;padding:10px 20px;cursor:pointer;
+         background:linear-gradient(#ff8fc4,#ff5fa6);color:#2a0a1a}
+  button:active{transform:translateY(1px)}
+  #next{display:none;margin-top:12px;background:linear-gradient(#6df5a3,#2fd47a);color:#05301a}
+  #fb{margin-top:10px;font-size:17px;min-height:24px}
+  #fb.good{color:var(--good)} #fb.bad{color:var(--bad)} #fb.info{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Bank Shot <span>Angle Billiards</span></h1>
+    <div class="stats">
+      <div class="pill">Score <b id="score">0/0</b></div>
+      <div class="pill">Shots <b id="shots">0</b></div>
+      <div class="pill" id="streakPill">🔥 Streak <b id="streak">0</b></div>
+      <div class="pill">Best <b id="best">0</b></div>
+      <label class="pill">Mode
+        <select id="modeSel">
+          <option value="mixed" selected>Mixed questions</option>
+          <option value="cong">Congruent angles only</option>
+          <option value="cons">Consecutive angles only</option>
+          <option value="one">Find the other angle</option>
+        </select>
+      </label>
+      <label class="pill">Pace
+        <select id="paceSel"><option value="alt" selected>Skip every other</option><option value="all">Ask every time</option></select>
+      </label>
+      <label class="pill">Crossings
+        <select id="crossSel"><option value="on" selected>On</option><option value="off">Off</option></select>
+      </label>
+      <label class="pill">Bumps per shot
+        <select id="bumpSel">
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+          <option>5</option><option selected>6</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <canvas id="c"></canvas>
+
+  <div id="panel">
+    <div id="msg"></div>
+    <div id="answerRow">
+      <span class="lab pnk b2">Pink:</span>
+      <input id="ans" type="number" inputmode="numeric" min="0" max="180" step="1" autocomplete="off">
+      <span class="deg">°</span>
+      <span class="lab blu b2">Blue:</span>
+      <input id="ans2" type="number" inputmode="numeric" min="0" max="180" step="1" autocomplete="off">
+      <span class="deg b2">°</span>
+      <span class="lab ora b3">Orange:</span>
+      <input id="ans3" type="number" inputmode="numeric" min="0" max="180" step="1" autocomplete="off">
+      <span class="deg b3">°</span>
+      <button id="check">Check</button>
+    </div>
+    <div id="fb" class="info"></div>
+    <button id="next">Next shot ▶</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* ---------- Settings you can tweak ---------- */
+  const TOLERANCE = 0;     // degrees of wiggle room allowed in answers (0 = must match exactly)
+  const SPEED     = 480;   // ball speed in pixels/second
+  const RUNOUT    = 80;    // how far the ball rolls past the wall before pausing for the question
+  const ARC_R     = 38;    // radius of the angle arcs
+
+  /* ---------- Table geometry ---------- */
+  const W = 960, H = 560;
+  const X0 = 60, Y0 = 60, X1 = 900, Y1 = 500;   // felt edges (cushions)
+  const R  = 10;                                 // ball radius
+  const xmin = X0 + R, xmax = X1 - R, ymin = Y0 + R, ymax = Y1 - R;
+  const XM = (X0 + X1) / 2;
+  const pockets = [
+    {x:X0,y:Y0,r:24},{x:XM,y:Y0-2,r:21},{x:X1,y:Y0,r:24},
+    {x:X0,y:Y1,r:24},{x:XM,y:Y1+2,r:21},{x:X1,y:Y1,r:24}
+  ];
+  const WALL_NAME = {L:'left', R:'right', T:'top', B:'bottom'};
+
+  /* ---------- DOM ---------- */
+  const $ = id => document.getElementById(id);
+  const cv = $('c'), ctx = cv.getContext('2d');
+  const msgEl = $('msg'), fbEl = $('fb'), ans = $('ans'), row = $('answerRow');
+  const ans2 = $('ans2'), ans3 = $('ans3'), modeSel = $('modeSel'), crossSel = $('crossSel'), paceSel = $('paceSel');
+  const nextBtn = $('next'), checkBtn = $('check'), bumpSel = $('bumpSel');
+  {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /* ---------- State ---------- */
+  let mode = 'aim';   // aim | roll | runout | asking | resolved | coast | over
+  let ball = {x:0,y:0,dx:1,dy:0,speed:0,sunk:false};
+  let trail = [], bumps = [];
+  let bumpCount = 0, maxBumps = 5, runDist = 0, tries = 0, pauseT = 0;
+  let correct = 0, tried = 0, shots = 0, streak = 0, best = 0, crossed = new Set(), evCount = 0;
+  let aimPt = {x: W/2, y: H/2};
+
+  /* ---------- Helpers ---------- */
+  function setMsg(html){ msgEl.innerHTML = html; }
+  function fb(text, cls){ fbEl.textContent = text; fbEl.className = cls || 'info'; }
+  function updateStats(){
+    $('score').textContent = correct + '/' + tried; $('shots').textContent = shots;
+    $('streak').textContent = streak; $('best').textContent = best;
+    $('streakPill').classList.toggle('hot', streak >= 3);
+  }
+
+  function newShot(){
+    ball = {
+      x: X0 + 140 + Math.random() * (X1 - X0 - 280),
+      y: Y0 + 110 + Math.random() * (Y1 - Y0 - 220),
+      dx: 1, dy: 0, speed: 0, sunk: false
+    };
+    trail = []; bumps = []; bumpCount = 0; mode = 'aim'; crossed = new Set(); evCount = 0;
+    row.style.display = 'none'; nextBtn.style.display = 'none';
+    fb('');
+    setMsg('🎯 <b>Aim your shot:</b> move the mouse (or drag a finger) around the cue ball, then click (or lift your finger) to shoot. Try for some bounces!');
+  }
+
+  function shoot(){
+    const dx = aimPt.x - ball.x, dy = aimPt.y - ball.y, L = Math.hypot(dx, dy);
+    if (L < 25){ fb('Aim a little farther from the ball, then shoot.', 'info'); return; }
+    ball.dx = dx / L; ball.dy = dy / L; ball.speed = SPEED;
+    maxBumps = +bumpSel.value;
+    trail = [{x: ball.x, y: ball.y}];
+    shots++; updateStats();
+    mode = 'roll';
+    fb('');
+    setMsg('Watch the ball… it will pause after each bounce so you can find the missing angle.');
+  }
+
+  /* ---------- Bump geometry ---------- */
+  function makeBump(wall, vin, vout, H){
+    const vertical = (wall === 'L' || wall === 'R');
+    // tau = the direction the ball is travelling ALONG the wall
+    const tau = vertical ? {x:0, y: vin.dy >= 0 ? 1 : -1} : {x: vin.dx >= 0 ? 1 : -1, y:0};
+    const alpha = vertical ? Math.atan2(Math.abs(vin.dx), Math.abs(vin.dy))
+                           : Math.atan2(Math.abs(vin.dy), Math.abs(vin.dx));
+    const given = Math.max(1, Math.min(90, Math.round(alpha * 180 / Math.PI)));
+    let kind = 'one';
+    if (modeSel.value !== 'one' && given >= 8 && given <= 80)
+      kind = modeSel.value === 'mixed' ? (Math.random() < .5 ? 'cong' : 'cons') : modeSel.value;
+    return {
+      H: {x: H.x, y: H.y}, wall, vertical, given, kind, vee: 180 - 2 * given,
+      a1: (kind === 'cons') ? 180 - 2 * given : given, a2: given,
+      aBack: Math.atan2(-tau.y, -tau.x),        // wall direction behind the bounce
+      aFwd:  Math.atan2(tau.y, tau.x),          // wall direction ahead of the bounce
+      aIn:   Math.atan2(-vin.dy, -vin.dx),      // path the ball came in on (pointing back)
+      aOut:  Math.atan2(vout.dy, vout.dx),      // path the ball leaves on
+      side: Math.random() < 0.5 ? 'in' : 'out', // which angle is GIVEN
+      state: 'open'
+    };
+  }
+
+  function handleBump(wall){
+    const vin = {dx: ball.dx, dy: ball.dy};
+    if (wall === 'L' || wall === 'R') ball.dx = -ball.dx; else ball.dy = -ball.dy;
+    if (mode === 'coast'){ trail.push({x: ball.x, y: ball.y}); return; }
+    bumpCount++;
+    const askIt = paceSel.value === 'all' || evCount % 2 === 0; evCount++;
+    if (!askIt){
+      trail.push({x: ball.x, y: ball.y});
+      if (bumpCount >= maxBumps){ mode = 'coast'; setMsg('That was the last bump — watch the ball roll out…'); }
+      return;
+    }
+    bumps.push(makeBump(wall, vin, {dx: ball.dx, dy: ball.dy}, ball));
+    trail.push({x: ball.x, y: ball.y});
+    mode = 'runout'; runDist = 0;
+  }
+
+  function stopForQuestion(){
+    mode = 'asking'; tries = 0;
+    const b = bumps[bumps.length - 1];
+    const g = b.given;
+    const wall = WALL_NAME[b.wall];
+    let html;
+    row.classList.toggle('both', b.kind === 'cong' || b.kind === 'cons' || b.kind === 'cross');
+    row.classList.toggle('three', b.kind === 'cross'); ans3.value = '';
+    ans2.value = '';
+    if (b.kind === 'cross'){
+      html = `<b>Crossing!</b> The ball just crossed its own earlier path, making an X with four angles. The <span class="yel">yellow angle</span> is <b>${b.given}°</b>. Find the other three: the <span class="pnk">pink angle</span> (next to yellow, clockwise), the <span class="blu">blue angle</span> (directly across from yellow) and the <span class="ora">orange angle</span> (next to yellow on the other side).`;
+    } else if (b.kind === 'cong'){
+      html = `<b>Bump ${bumpCount}:</b> the ball hit the <b>${wall}</b> wall. The <span class="yel">yellow angle</span> between the path <i>coming in</i> and the path <i>going out</i> is <b>${b.vee}°</b>. Find the <b>two congruent angles</b> the ball's path makes with the wall: the <span class="pnk">pink angle</span> (coming in) and the <span class="blu">blue angle</span> (going out).`;
+    } else if (b.kind === 'cons'){
+      const w = b.side === 'in' ? 'coming in' : 'going out';
+      html = `<b>Bump ${bumpCount}:</b> the ball hit the <b>${wall}</b> wall. The <span class="yel">yellow angle</span> between the wall and the path <i>${w}</i> is <b>${b.given}°</b>. Find the <b>two consecutive angles</b> that come next, one right after the other: the <span class="pnk">pink angle</span> (right next to the yellow one) and the <span class="blu">blue angle</span> (next to the pink one).`;
+    } else if (b.side === 'in'){
+      html = `<b>Bump ${bumpCount}:</b> the ball hit the <b>${wall}</b> wall. The <span class="yel">yellow angle</span> between the wall and the ball's path <i>coming in</i> is <b>${g}°</b>. What is the <span class="pnk">pink angle</span> between the wall and the path <i>going out</i>?`;
+    } else {
+      html = `<b>Bump ${bumpCount}:</b> the ball hit the <b>${wall}</b> wall. The <span class="yel">yellow angle</span> between the wall and the ball's path <i>going out</i> is <b>${g}°</b>. What was the <span class="pnk">pink angle</span> between the wall and the path <i>coming in</i>?`;
+    }
+    setMsg(html);
+    fb('');
+    row.style.display = 'flex';
+    ans.value = '';
+    try { ans.focus({preventScroll: true}); } catch(e){ ans.focus(); }
+  }
+
+  function checkPocket(){
+    for (const p of pockets){
+      if (Math.hypot(ball.x - p.x, ball.y - p.y) < p.r){
+        ball.x = p.x; ball.y = p.y; ball.sunk = true; ball.speed = 0;
+        if (mode === 'runout') stopForQuestion(); else endShot('pocket');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function endShot(reason){
+    mode = 'over';
+    row.style.display = 'none';
+    nextBtn.style.display = 'inline-block';
+    if (reason === 'pocket'){
+      setMsg(bumpCount === 0
+        ? '🎱 Straight into the pocket — no bounces to measure! Try a bank shot off a wall.'
+        : '🎱 <b>The cue ball dropped into a pocket!</b> Nice bank shot.');
+    } else {
+      setMsg('The ball rolled to a stop. Ready for another shot?');
+    }
+  }
+
+  /* ---------- Answer checking ---------- */
+  function submit(){
+    if (mode !== 'asking') return;
+    const v = parseFloat(ans.value);
+    if (isNaN(v)){ fb('Type your answer in degrees.', 'info'); return; }
+    const b = bumps[bumps.length - 1];
+    if (b.kind === 'cross') return submitCross(b);
+    if (b.kind === 'cong' || b.kind === 'cons') return submitBoth(b);
+    tries++;
+    if (Math.abs(v - b.given) <= TOLERANCE + 1e-9){
+      b.state = 'right'; tried++; if (tries === 1) correct++;
+      fb(`✓ Yes! The ball leaves the wall at the same angle it arrived: ${b.given}° = ${b.given}°.`, 'good');
+      finishQuestion();
+    } else if (tries < 2){
+      let hint = 'Not quite — look at how the two angles compare in the picture, then try again.';
+      if (Math.abs(v - (90 - b.given)) < 0.5) hint = 'Careful — that is the angle from the line sticking straight out of the wall. Measure from the wall itself.';
+      else if (Math.abs(v - (180 - b.given)) < 0.5) hint = 'That is the angle along the other side of the path. Use the angle between the path and the wall on the pink side.';
+      fb(hint, 'bad');
+      ans.select();
+    } else {
+      b.state = 'revealed'; tried++;
+      fb(`The pink angle is ${b.given}° — a ball bounces off a wall at the same angle it came in.`, 'bad');
+      finishQuestion();
+    }
+    updateStats();
+  }
+
+  function submitBoth(b){
+    const v1 = parseFloat(ans.value), v2 = parseFloat(ans2.value);
+    if (isNaN(v1) || isNaN(v2)){ fb('Type an answer in BOTH boxes (pink and blue).', 'info'); return; }
+    tries++;
+    const ok1 = Math.abs(v1 - b.a1) <= TOLERANCE + 1e-9;
+    const ok2 = Math.abs(v2 - b.a2) <= TOLERANCE + 1e-9;
+    const cong = b.kind === 'cong';
+    const sumTxt = cong ? `${b.given}° + ${b.vee}° + ${b.given}° = 180°` : `${b.given}° + ${b.a1}° + ${b.a2}° = 180°`;
+    if (ok1 && ok2){
+      b.state = 'right'; tried++; if (tries === 1) correct++;
+      fb(`✓ Yes! ${cong ? 'Both angles are ' + b.given + '°' : 'Pink is ' + b.a1 + '° and blue is ' + b.a2 + '°'}, and ${sumTxt} along the wall.`, 'good');
+      finishQuestion();
+    } else if (tries < 2){
+      const t = !ok1 && !ok2 ? 'Neither angle is right yet.' : (!ok1 ? 'The pink angle is not right yet.' : 'The blue angle is not right yet.');
+      const h = cong ? 'the pink, yellow and blue angles sit side by side along the wall (a straight line), and the ball leaves at the same angle it arrived.'
+                     : 'the yellow, pink and blue angles sit side by side along the wall (a straight line), and the ball leaves at the same angle it arrived.';
+      fb(t + ' Hint: ' + h, 'bad');
+      (ok1 ? ans2 : ans).select();
+    } else {
+      b.state = 'revealed'; tried++;
+      fb(`${cong ? 'Both are ' + b.given + '°' : 'Pink is ' + b.a1 + '° and blue is ' + b.a2 + '°'}, because ${sumTxt}.`, 'bad');
+      finishQuestion();
+    }
+    updateStats();
+  }
+
+  function submitCross(b){
+    const vs = [ans, ans2, ans3].map(e => parseFloat(e.value));
+    if (vs.some(isNaN)){ fb('Type an answer in all THREE boxes (pink, blue and orange).', 'info'); return; }
+    tries++;
+    const ok = vs.map((v, i) => Math.abs(v - b.a[i]) <= TOLERANCE + 1e-9);
+    const names = ['pink', 'blue', 'orange'];
+    if (ok.every(Boolean)){
+      b.state = 'right'; tried++; if (tries === 1) correct++;
+      fb(`✓ Yes! Pink ${b.a[0]}°, blue ${b.a[1]}°, orange ${b.a[2]}°. Angles across from each other are equal, and angles along a straight line add to 180°.`, 'good');
+      finishQuestion();
+    } else if (tries < 2){
+      const wrong = names.filter((n, i) => !ok[i]);
+      fb(`Not right yet: ${wrong.join(' and ')}. Hint: angles that form a straight line add to 180°, and angles directly across from each other (vertical angles) are equal.`, 'bad');
+      [ans, ans2, ans3][ok.indexOf(false)].select();
+    } else {
+      b.state = 'revealed'; tried++;
+      fb(`Pink ${b.a[0]}°, blue ${b.a[1]}°, orange ${b.a[2]}°: across from yellow is equal (${b.a[1]}°), and the neighbors make a straight line with it (180° − ${b.given}° = ${b.a[0]}°).`, 'bad');
+      finishQuestion();
+    }
+    updateStats();
+  }
+
+  function finishQuestion(){
+    row.style.display = 'none';
+    mode = 'resolved'; pauseT = 1.1;
+    const b = bumps[bumps.length - 1];
+    if (b.state === 'right' && tries === 1){
+      streak++; if (streak > best) best = streak;
+      if (streak >= 2) fbEl.textContent += `  🔥 Streak: ${streak}`;
+      const sp = $('streakPill'); sp.classList.remove('pop'); void sp.offsetWidth; sp.classList.add('pop');
+    } else {
+      if (streak >= 3) fbEl.textContent += `  (Streak of ${streak} ended.)`;
+      streak = 0;
+    }
+  }
+
+  function resume(){
+    if (ball.sunk){ endShot('pocket'); return; }
+    if (bumpCount >= maxBumps){
+      mode = 'coast';
+      setMsg('That was the last measured bump — watch the ball roll out…');
+    } else {
+      mode = 'roll';
+      setMsg('Watch the ball…');
+    }
+  }
+
+  /* ---------- Physics ---------- */
+  function detectCross(ox, oy, nx, ny){
+    const k = trail.length - 1;            // current segment starts at trail[k]
+    for (let i = 0; i < k - 1; i++){       // skip the segment that touches the current one
+      const A = trail[i], B = trail[i + 1];
+      const rx = nx - ox, ry = ny - oy, sx = B.x - A.x, sy = B.y - A.y;
+      const den = rx * sy - ry * sx;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((A.x - ox) * sy - (A.y - oy) * sx) / den;
+      const u = ((A.x - ox) * ry - (A.y - oy) * rx) / den;
+      if (t < 0 || t > 1 || u < 0.03 || u > 0.97) continue;
+      const key = i + '-' + k; if (crossed.has(key)) continue;
+      const l1 = Math.hypot(rx, ry), l2 = Math.hypot(sx, sy);
+      const d1 = Math.atan2(ry, rx), d2 = Math.atan2(sy, sx);
+      const phi = Math.acos(Math.min(1, Math.abs(rx * sx + ry * sy) / (l1 * l2))) * 180 / Math.PI;
+      const p = Math.round(phi);
+      if (p < 20) continue;                 // too skinny to measure
+      crossed.add(key);
+      const askIt = paceSel.value === 'all' || evCount % 2 === 0; evCount++;
+      if (!askIt) continue;
+      const TAU = Math.PI * 2, nrm = a => ((a % TAU) + TAU) % TAU;
+      const rays = [nrm(d1), nrm(d1 + Math.PI), nrm(d2), nrm(d2 + Math.PI)].sort((a, b) => a - b);
+      const vals = rays.map((a, j) => {
+        const size = (rays[(j + 1) % 4] - a + TAU) % TAU;
+        return size < Math.PI / 2 - 1e-6 ? p : 180 - p;
+      });
+      const g = Math.floor(Math.random() * 4);
+      const H = {x: ox + t * rx, y: oy + t * ry};
+      bumps.push({kind: 'cross', H, rays, vals, g, given: vals[g],
+        a: [vals[(g + 1) % 4], vals[(g + 2) % 4], vals[(g + 3) % 4]], state: 'open'});
+      return true;
+    }
+    return false;
+  }
+
+  function travel(total){
+    let rem = total, guard = 0;
+    while (rem > 1e-6 && guard++ < 600 && (mode === 'roll' || mode === 'runout' || mode === 'coast')){
+      let d = Math.min(rem, 3);
+      if (mode === 'runout') d = Math.min(d, Math.max(RUNOUT - runDist, 0));
+      rem -= d;
+      let r = d, g2 = 0;
+      while (r > 1e-9 && g2++ < 6){
+        const nx = ball.x + ball.dx * r, ny = ball.y + ball.dy * r;
+        let f = 2, wall = null;
+        if (ball.dx < 0 && nx < xmin){ const t = (xmin - ball.x) / (nx - ball.x); if (t < f){ f = t; wall = 'L'; } }
+        if (ball.dx > 0 && nx > xmax){ const t = (xmax - ball.x) / (nx - ball.x); if (t < f){ f = t; wall = 'R'; } }
+        if (ball.dy < 0 && ny < ymin){ const t = (ymin - ball.y) / (ny - ball.y); if (t < f){ f = t; wall = 'T'; } }
+        if (ball.dy > 0 && ny > ymax){ const t = (ymax - ball.y) / (ny - ball.y); if (t < f){ f = t; wall = 'B'; } }
+        if (!wall){
+          const ox = ball.x, oy = ball.y;
+          ball.x = nx; ball.y = ny;
+          if (mode === 'runout') runDist += r;
+          else if (mode === 'roll' && crossSel.value === 'on' && detectCross(ox, oy, nx, ny)){ mode = 'runout'; runDist = 0; }
+          r = 0;
+        } else {
+          f = Math.max(0, Math.min(1, f));
+          const m = f * r;
+          ball.x += ball.dx * m; ball.y += ball.dy * m;
+          if (wall === 'L') ball.x = xmin; if (wall === 'R') ball.x = xmax;
+          if (wall === 'T') ball.y = ymin; if (wall === 'B') ball.y = ymax;
+          if (mode === 'runout'){          // second wall too close: pause right here
+            runDist += m;
+            if (checkPocket()) return;
+            stopForQuestion();
+            return;
+          }
+          r -= m;
+          handleBump(wall);
+        }
+      }
+      if (checkPocket()) return;
+      if (mode === 'runout' && runDist >= RUNOUT - 1e-6){ stopForQuestion(); return; }
+    }
+  }
+
+  function update(dt){
+    if (mode === 'roll' || mode === 'runout' || mode === 'coast'){
+      if (mode === 'coast'){
+        ball.speed *= Math.exp(-2.2 * dt);
+        if (ball.speed < 12){ ball.speed = 0; endShot('stop'); return; }
+      }
+      travel(ball.speed * dt);
+    } else if (mode === 'resolved'){
+      pauseT -= dt;
+      if (pauseT <= 0) resume();
+    }
+  }
+
+  /* ---------- Drawing ---------- */
+  function rr(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawTable(){
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#8d5c2c'); g.addColorStop(1, '#583415');
+    ctx.fillStyle = g; rr(6, 6, W - 12, H - 12, 28); ctx.fill();
+    ctx.fillStyle = '#14502f'; rr(X0 - 18, Y0 - 18, X1 - X0 + 36, Y1 - Y0 + 36, 10); ctx.fill();
+    const fg = ctx.createRadialGradient(W/2, H/2, 80, W/2, H/2, 520);
+    fg.addColorStop(0, '#23a05a'); fg.addColorStop(1, '#16723f');
+    ctx.fillStyle = fg; ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    // rail diamonds
+    ctx.fillStyle = '#f0e2c0';
+    const dia = (x, y) => { ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 5, y); ctx.closePath(); ctx.fill(); };
+    for (let i = 1; i < 8; i++){ if (i === 4) continue; const x = X0 + (X1 - X0) * i / 8; dia(x, Y0 - 34); dia(x, Y1 + 34); }
+    for (let j = 1; j < 4; j++){ const y = Y0 + (Y1 - Y0) * j / 4; dia(X0 - 34, y); dia(X1 + 34, y); }
+    // pockets
+    for (const p of pockets){
+      const pg = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r + 4);
+      pg.addColorStop(0, '#000'); pg.addColorStop(1, '#0b0b0b');
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawBall(){
+    if (ball.sunk){
+      ctx.save(); ctx.globalAlpha = .45; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, R * .6, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      return;
+    }
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
+    const bg = ctx.createRadialGradient(ball.x - 3, ball.y - 3, 1, ball.x, ball.y, R);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#cfd6df');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(ball.x, ball.y, R, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAim(){
+    const dx = aimPt.x - ball.x, dy = aimPt.y - ball.y, L = Math.hypot(dx, dy);
+    if (L < 4) return;
+    const ux = dx / L, uy = dy / L;
+    // cue stick
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#e8c88a'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(ball.x - ux * 20, ball.y - uy * 20); ctx.lineTo(ball.x - ux * 150, ball.y - uy * 150); ctx.stroke();
+    ctx.strokeStyle = '#5b3a1a'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(ball.x - ux * 150, ball.y - uy * 150); ctx.lineTo(ball.x - ux * 300, ball.y - uy * 300); ctx.stroke();
+    // aim line
+    ctx.setLineDash([2, 8]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(ball.x + ux * 16, ball.y + uy * 16); ctx.lineTo(ball.x + ux * 150, ball.y + uy * 150); ctx.stroke();
+    ctx.restore();
+  }
+
+  function normAngle(d){
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d <= -Math.PI) d += 2 * Math.PI;
+    return d;
+  }
+
+  function drawSector(H, a, b, color, label, dashed, labelColor, rad){
+    rad = rad || ARC_R;
+    const d = normAngle(b - a), mid = a + d / 2;
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(H.x, H.y); ctx.arc(H.x, H.y, rad, a, a + d, d < 0); ctx.closePath();
+    ctx.globalAlpha *= .28; ctx.fillStyle = color; ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(H.x, H.y, rad, a, a + d, d < 0);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = color;
+    if (dashed) ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.restore();
+    const lr = rad + 21;
+    const lx = H.x + Math.cos(mid) * lr, ly = H.y + Math.sin(mid) * lr;
+    ctx.save();
+    ctx.font = '800 20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(label, lx, ly);
+    ctx.fillStyle = labelColor || color; ctx.fillText(label, lx, ly);
+    ctx.restore();
+  }
+
+  function drawCross(b, active){
+    const open = b.state === 'open';
+    ctx.save();
+    ctx.globalAlpha = active ? 1 : .35;
+    const cols = ['#ffd54a', '#ff7ab6', '#5cc8ff', '#ffa94d'];
+    for (let j = 0; j < 4; j++){
+      const idx = (b.g + j) % 4;
+      let col = cols[j];
+      if (j > 0 && !open) col = b.state === 'right' ? '#4cf08a' : '#ff7b7b';
+      const label = (j === 0 || !open) ? (j === 0 ? b.given : b.a[j - 1]) + '°' : '?';
+      drawSector(b.H, b.rays[idx], b.rays[(idx + 1) % 4], col, label, j > 0 && open, null, 46);
+    }
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.H.x, b.H.y, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBump(b, active){
+    ctx.save();
+    ctx.globalAlpha = active ? 1 : .35;
+    // wall guide line
+    ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (b.vertical){ ctx.moveTo(b.H.x, b.H.y - 85); ctx.lineTo(b.H.x, b.H.y + 85); }
+    else { ctx.moveTo(b.H.x - 85, b.H.y); ctx.lineTo(b.H.x + 85, b.H.y); }
+    ctx.stroke(); ctx.setLineDash([]);
+    if (b.kind === 'cong' || b.kind === 'cons'){
+      const st = b.state, open = st === 'open';
+      const cP = open ? '#ff7ab6' : (st === 'right' ? '#4cf08a' : '#ff7b7b');
+      const cB = open ? '#5cc8ff' : cP;
+      if (b.kind === 'cong'){
+        drawSector(b.H, b.aIn, b.aOut, '#ffd54a', b.vee + '°', false);
+        const t = open ? '?' : b.given + '°';
+        drawSector(b.H, b.aBack, b.aIn, cP, t, open);
+        drawSector(b.H, b.aFwd, b.aOut, cB, t, open);
+      } else {
+        const seq = b.side === 'in' ? [b.aBack, b.aIn, b.aOut, b.aFwd] : [b.aFwd, b.aOut, b.aIn, b.aBack];
+        drawSector(b.H, seq[0], seq[1], '#ffd54a', b.given + '°', false);
+        drawSector(b.H, seq[1], seq[2], cP, open ? '?' : b.a1 + '°', open);
+        drawSector(b.H, seq[2], seq[3], cB, open ? '?' : b.a2 + '°', open);
+      }
+      ctx.restore();
+      return;
+    }
+    const givenArc = b.side === 'in' ? [b.aBack, b.aIn] : [b.aFwd, b.aOut];
+    const unkArc   = b.side === 'in' ? [b.aFwd, b.aOut] : [b.aBack, b.aIn];
+    drawSector(b.H, givenArc[0], givenArc[1], '#ffd54a', b.given + '°', false);
+    if (b.state === 'open')          drawSector(b.H, unkArc[0], unkArc[1], '#ff7ab6', '?', true);
+    else if (b.state === 'right')    drawSector(b.H, unkArc[0], unkArc[1], '#4cf08a', b.given + '°', false);
+    else                             drawSector(b.H, unkArc[0], unkArc[1], '#ff7b7b', b.given + '°', false);
+    ctx.restore();
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    drawTable();
+    if (trail.length){
+      ctx.save();
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(trail[0].x, trail[0].y);
+      for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
+      ctx.lineTo(ball.x, ball.y);
+      ctx.stroke(); ctx.restore();
+    }
+    bumps.forEach((b, i) => (b.kind === 'cross' ? drawCross : drawBump)(b, i === bumps.length - 1));
+    drawBall();
+    if (mode === 'aim') drawAim();
+  }
+
+  /* ---------- Input ---------- */
+  function ptr(e){
+    const r = cv.getBoundingClientRect();
+    return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
+  }
+  cv.addEventListener('pointermove', e => { aimPt = ptr(e); });
+  cv.addEventListener('pointerdown', e => { aimPt = ptr(e); try { cv.setPointerCapture(e.pointerId); } catch(_){} });
+  cv.addEventListener('pointerup',   e => { aimPt = ptr(e); if (mode === 'aim') shoot(); });
+  checkBtn.addEventListener('click', submit);
+  [ans, ans2, ans3].forEach(inp => inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const need = row.classList.contains('three') ? [ans, ans2, ans3] : row.classList.contains('both') ? [ans, ans2] : [ans];
+    const empty = need.find(x => x.value === '');
+    if (empty) empty.focus(); else submit();
+  }));
+  nextBtn.addEventListener('click', newShot);
+
+  /* ---------- Main loop ---------- */
+  let last = performance.now();
+  function frame(t){
+    const dt = Math.min((t - last) / 1000, 0.033);
+    last = t;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  updateStats();
+  newShot();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
