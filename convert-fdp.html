@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convert It! Fractions, Decimals &amp; Percents</title>
+<style>
+  :root{--bg:#f3f6ff;--card:#fff;--ink:#1f2540;--mute:#6b7394;--blue:#3b6cf6;--green:#1fa971;--red:#e5484d;--gold:#f5b324;--line:#dfe5f7}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:20px}
+  .wrap{width:100%;max-width:640px}
+  .card{background:var(--card);border-radius:20px;box-shadow:0 6px 24px rgba(40,60,140,.12);padding:28px}
+  h1{margin:0 0 4px;font-size:30px}
+  .sub{color:var(--mute);margin:0 0 20px}
+  h3{margin:18px 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-size:16px;cursor:pointer;font-weight:600;color:var(--ink)}
+  .opt.sel{border-color:var(--blue);background:#eaf0ff;color:var(--blue)}
+  .btn{background:var(--blue);color:#fff;border:0;border-radius:14px;padding:14px 26px;font-size:18px;font-weight:700;cursor:pointer}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:#eef1fb;color:var(--ink)}
+  .btn.big{width:100%;margin-top:24px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}
+  .pill{background:#eef1fb;border-radius:999px;padding:6px 14px;font-size:15px}
+  .bar{height:10px;background:#e8ecfa;border-radius:99px;overflow:hidden;margin-bottom:22px}
+  .bar>div{height:100%;background:linear-gradient(90deg,var(--blue),#7aa2ff);width:0;transition:width .3s}
+  .prompt{color:var(--mute);font-size:17px;text-align:center;margin-bottom:6px}
+  .prompt b{color:var(--blue)}
+  .src{font-size:60px;font-weight:800;text-align:center;margin:10px 0 20px;min-height:100px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;font-size:56px;line-height:1.05}
+  .frac span:first-child{border-bottom:5px solid var(--ink);padding:0 10px 2px}
+  .frac span:last-child{padding-top:2px}
+  .ans{display:flex;gap:10px;justify-content:center;align-items:center}
+  input[type=text]{font-size:30px;width:220px;padding:12px 14px;border:3px solid var(--line);border-radius:14px;text-align:center;outline:none;font-weight:700;color:var(--ink)}
+  input[type=text]:focus{border-color:var(--blue)}
+  input[type=text]:disabled{background:#f6f7fb}
+  .unit{font-size:28px;font-weight:800;color:var(--mute);min-width:24px}
+  .fb{min-height:72px;margin-top:18px;text-align:center;font-size:19px;font-weight:600}
+  .fb.ok{color:var(--green)} .fb.bad{color:var(--red)} .fb.warn{color:#b8860b}
+  .fb small{display:block;font-weight:500;color:var(--mute);font-size:15px;margin-top:4px}
+  .row{display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+  .hint{margin-top:12px;background:#fff8e1;border:2px dashed var(--gold);border-radius:12px;padding:10px 14px;font-size:16px;display:none}
+  .stat{display:flex;justify-content:space-around;margin:18px 0}
+  .stat div{text-align:center}.stat b{display:block;font-size:34px}.stat span{color:var(--mute);font-size:14px}
+  .stars{font-size:46px;text-align:center;letter-spacing:6px}
+  .miss{margin:10px 0 0;padding:0;list-style:none}
+  .miss li{padding:8px 12px;background:#fdeeee;border-radius:10px;margin-bottom:6px;font-size:16px}
+  .hide{display:none}
+  .shake{animation:sh .35s}
+  @keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  .pop{animation:pp .3s}
+  @keyframes pp{50%{transform:scale(1.1)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- START -->
+<div class="card" id="start">
+  <h1>🔄 Convert It!</h1>
+  <p class="sub">Switch between fractions, decimals, and percents. 12 questions per round.</p>
+  <h3>Difficulty</h3>
+  <div class="opts" id="lvlOpts">
+    <button class="opt sel" data-v="1">Level 1 · Benchmarks</button>
+    <button class="opt" data-v="2">Level 2 · Everyday</button>
+    <button class="opt" data-v="3">Level 3 · Challenge</button>
+  </div>
+  <h3>What do you want to practice?</h3>
+  <div class="opts" id="dirOpts">
+    <button class="opt sel" data-v="mix">🎲 Mixed</button>
+    <button class="opt" data-v="f2d">Fraction → Decimal</button>
+    <button class="opt" data-v="f2p">Fraction → Percent</button>
+    <button class="opt" data-v="d2f">Decimal → Fraction</button>
+    <button class="opt" data-v="d2p">Decimal → Percent</button>
+    <button class="opt" data-v="p2f">Percent → Fraction</button>
+    <button class="opt" data-v="p2d">Percent → Decimal</button>
+  </div>
+  <p class="sub" style="margin-top:18px;font-size:14px" id="lvlNote"></p>
+  <button class="btn big" id="goBtn">Start!</button>
+</div>
+
+<!-- GAME -->
+<div class="card hide" id="game">
+  <div class="top">
+    <span class="pill" id="qNum">Question 1 of 12</span>
+    <span class="pill">🔥 Streak: <span id="streak">0</span></span>
+    <span class="pill">⭐ <span id="score">0</span></span>
+  </div>
+  <div class="bar"><div id="prog"></div></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="src" id="src"></div>
+  <div class="ans">
+    <input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
+    <span class="unit" id="unit"></span>
+  </div>
+  <div class="hint" id="hint"></div>
+  <div class="fb" id="fb"></div>
+  <div class="row">
+    <button class="btn ghost" id="hintBtn">💡 Hint (half points)</button>
+    <button class="btn" id="checkBtn">Check</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="card hide" id="end">
+  <h1 style="text-align:center">Round complete!</h1>
+  <div class="stars" id="stars"></div>
+  <div class="stat">
+    <div><b id="rScore">0</b><span>points</span></div>
+    <div><b id="rFirst">0</b><span>right on 1st try</span></div>
+    <div><b id="rBest">0</b><span>best streak</span></div>
+  </div>
+  <div id="missWrap"></div>
+  <div class="row" style="margin-top:20px">
+    <button class="btn" id="againBtn">Play again</button>
+    <button class="btn ghost" id="menuBtn">Change settings</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  const DIRS=['f2d','f2p','d2f','d2p','p2f','p2d'];
+  const DENS={1:[2,4,5,10],2:[2,4,5,8,10,20,25,50,100],3:[2,4,5,8,10,20,25,40,50,100,200,250]};
+  const NOTES={1:'Halves, fourths, fifths, and tenths — the benchmarks to know by heart.',
+               2:'Eighths, twentieths, twenty-fifths, fiftieths, and hundredths.',
+               3:'Includes values over 100% (like 1 1/2 = 150%) and tiny percents (like 0.5%).'};
+  const ROUND=12;
+  let level='1',dirSel='mix',Q=[],qi=0,score=0,streak=0,best=0,first=0,tries=0,hinted=false,locked=false,missed=[],requeued={};
+
+  function pick(group,id,cb){
+    $(group).querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      $(group).querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');cb(b.dataset.v);
+    });
+  }
+  pick('lvlOpts',0,v=>{level=v;$('lvlNote').textContent=NOTES[v]});
+  pick('dirOpts',0,v=>dirSel=v);
+  $('lvlNote').textContent=NOTES[1];
+
+  // ---------- formatting ----------
+  function trim(x,dp){return String(parseFloat(x.toFixed(dp)))}
+  function fracHTML(n,d){
+    const w=Math.floor(n/d),r=n%d;
+    if(r===0)return String(w);
+    const f='<span class="frac"><span>'+r+'</span><span>'+d+'</span></span>';
+    return w>0?'<span>'+w+'</span>'+f:f;
+  }
+  function fracText(n,d){
+    const w=Math.floor(n/d),r=n%d;
+    if(r===0)return String(w);
+    return (w>0?w+' ':'')+r+'/'+d;
+  }
+  function dec(n,d){return trim(n/d,6)}
+  function pct(n,d){return trim(n*100/d,6)}
+
+  // ---------- question generation ----------
+  function makeQuestions(){
+    const dens=DENS[level],seen=new Set(),out=[];
+    let guard=0;
+    while(out.length<ROUND&&guard++<2000){
+      const d=dens[Math.floor(Math.random()*dens.length)];
+      let maxN=level==='3'?Math.floor(d*2.5):d-1;
+      if(level==='3'&&Math.random()<.65)maxN=d-1;           // mostly under 1, some over
+      if(maxN<1)continue;
+      let n=1+Math.floor(Math.random()*maxN);
+      if(d>=100&&level!=='3')n=1+Math.floor(Math.random()*(d-1));
+      if(level==='3'&&d>=200&&Math.random()<.6)n=1+Math.floor(Math.random()*4); // tiny percents
+      const g=gcd(n,d);n/=g;const dd=d/g;
+      if(dd===1)continue;                                    // skip whole numbers
+      const key=n+'/'+dd;
+      if(seen.has(key))continue;
+      seen.add(key);
+      const dir=dirSel==='mix'?DIRS[out.length%6]:dirSel;
+      out.push({n:n,d:dd,dir:dir});
+    }
+    // shuffle mixed order
+    for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+    return out;
+  }
+
+  const LABEL={f:'fraction',d:'decimal',p:'percent'};
+  function render(q){
+    const from=q.dir[0],to=q.dir[2];
+    $('prompt').innerHTML='Convert to a <b>'+LABEL[to]+'</b>';
+    let s;
+    if(from==='f')s=fracHTML(q.n,q.d);
+    else if(from==='d')s=dec(q.n,q.d);
+    else s=pct(q.n,q.d)+'<span style="font-size:44px">%</span>';
+    $('src').innerHTML=s;
+    $('unit').textContent=to==='p'?'%':'';
+    $('inp').placeholder=to==='f'?'e.g. 3/4':(to==='d'?'e.g. 0.75':'e.g. 75');
+    $('inp').inputMode='text';
+  }
+
+  // ---------- answer checking ----------
+  function parseFrac(s){
+    s=s.trim();let m;
+    if(m=s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/)){const w=+m[1],n=+m[2],d=+m[3];if(!d)return null;return [w*d+n,d]}
+    if(m=s.match(/^(\d+)\s*\/\s*(\d+)$/)){if(+m[2]===0)return null;return [+m[1],+m[2]]}
+    if(m=s.match(/^(\d+)$/))return [+m[1],1];
+    return null;
+  }
+  function check(q,raw){
+    const to=q.dir[2];raw=raw.trim();
+    if(!raw)return 'empty';
+    if(to==='f'){
+      const f=parseFrac(raw);if(!f)return 'format';
+      if(f[0]*q.d!==q.n*f[1])return 'wrong';
+      return gcd(f[0],f[1])===1?'ok':'simplify';
+    }
+    let t=raw.replace(/%/g,'').replace(/\s/g,'');
+    if(!/^-?(\d+\.?\d*|\.\d+)$/.test(t))return 'format';
+    const v=parseFloat(t),exp=to==='d'?q.n/q.d:q.n*100/q.d;
+    return Math.abs(v-exp)<1e-7?'ok':'wrong';
+  }
+  function answerText(q){
+    const to=q.dir[2];
+    return to==='f'?fracText(q.n,q.d):to==='d'?dec(q.n,q.d):pct(q.n,q.d)+'%';
+  }
+  function srcText(q){
+    const f=q.dir[0];
+    return f==='f'?fracText(q.n,q.d):f==='d'?dec(q.n,q.d):pct(q.n,q.d)+'%';
+  }
+  function hintFor(q){
+    const nd=q.n+'/'+q.d, p=pct(q.n,q.d), de=dec(q.n,q.d);
+    switch(q.dir){
+      case'f2d':return 'A fraction is division: divide the top by the bottom ('+q.n+' ÷ '+q.d+'). Or make the bottom 10, 100, or 1000.';
+      case'f2p':return 'Make the bottom 100 (or divide top ÷ bottom to get a decimal, then move the point 2 places right).';
+      case'd2f':return 'Say the decimal out loud with place value ("'+de+'" → over 10, 100, or 1000), then simplify.';
+      case'd2p':return 'Percent means "per 100": move the decimal point 2 places to the right.';
+      case'p2f':return 'Percent means "out of 100": write '+p+' over 100, then simplify (clear any decimals first).';
+      case'p2d':return 'Percent means "per 100": move the decimal point 2 places to the left.';
+    }
+  }
+
+  // ---------- game flow ----------
+  function start(){
+    Q=makeQuestions();qi=0;score=0;streak=0;best=0;first=0;missed=[];requeued={};
+    $('start').classList.add('hide');$('end').classList.add('hide');$('game').classList.remove('hide');
+    $('score').textContent=0;$('streak').textContent=0;
+    loadQ();
+  }
+  function loadQ(){
+    const q=Q[qi];tries=0;hinted=false;locked=false;
+    render(q);
+    $('inp').value='';$('inp').disabled=false;
+    $('fb').className='fb';$('fb').innerHTML='';
+    $('hint').style.display='none';
+    $('hintBtn').disabled=false;
+    $('checkBtn').textContent='Check';
+    $('qNum').textContent='Question '+(qi+1)+' of '+Q.length;
+    $('prog').style.width=(qi/Q.length*100)+'%';
+    $('inp').focus();
+  }
+  function nextQ(){
+    qi++;
+    if(qi>=Q.length)return finish();
+    loadQ();
+  }
+  function submit(){
+    if(locked){nextQ();return}
+    const q=Q[qi],raw=$('inp').value,r=check(q,raw);
+    const fb=$('fb');
+    if(r==='empty')return;
+    if(r==='format'){
+      fb.className='fb warn';
+      fb.innerHTML='Hmm, I can’t read that.<small>'+(q.dir[2]==='f'?'Type a fraction like 3/4 (or a mixed number like 1 1/2).':'Type just a number like 0.75'+(q.dir[2]==='p'?' or 75%':'')+'.')+'</small>';
+      return;
+    }
+    if(r==='simplify'){
+      fb.className='fb warn';
+      fb.innerHTML='Right value — now simplify it! ✂️<small>Divide the top and bottom by a common factor.</small>';
+      $('inp').select();return;
+    }
+    if(r==='ok'){
+      let pts=tries===0&&!hinted?10+Math.min(streak,5):(tries===0?5:3);
+      if(tries===0){first++;streak++;best=Math.max(best,streak)}else{streak=0}
+      if(hinted&&tries===0)pts=5;
+      score+=pts;
+      $('score').textContent=score;$('streak').textContent=streak;
+      fb.className='fb ok pop';
+      const cheer=['Nice! ✅','Correct! 🎉','You got it! 💪','Yes! ⭐','Spot on! 🎯'][Math.floor(Math.random()*5)];
+      fb.innerHTML=cheer+' <small>+'+pts+' points</small>';
+      lock();return;
+    }
+    // wrong
+    tries++;streak=0;$('streak').textContent=0;
+    $('game').classList.remove('shake');void $('game').offsetWidth;$('game').classList.add('shake');
+    if(tries===1){
+      fb.className='fb bad';
+      fb.innerHTML='Not quite — try once more!<small>Tap 💡 Hint if you’re stuck.</small>';
+      $('inp').select();
+    }else{
+      fb.className='fb bad';
+      fb.innerHTML=srcText(q)+' = <b>'+answerText(q)+'</b><small>This one will come back at the end.</small>';
+      missed.push(q);
+      const key=q.n+'/'+q.d+q.dir;
+      if(!requeued[key]){requeued[key]=1;Q.push({n:q.n,d:q.d,dir:q.dir})}
+      lock();
+    }
+  }
+  function lock(){
+    locked=true;$('inp').disabled=true;$('hintBtn').disabled=true;
+    $('checkBtn').textContent=(qi+1>=Q.length)?'See results':'Next ▶';
+    $('prog').style.width=((qi+1)/Q.length*100)+'%';
+    $('checkBtn').focus();
+  }
+  function finish(){
+    $('game').classList.add('hide');$('end').classList.remove('hide');
+    $('rScore').textContent=score;$('rFirst').textContent=first;$('rBest').textContent=best;
+    const total=ROUND,acc=first/total;
+    const st=acc>=.9?3:acc>=.65?2:acc>=.35?1:0;
+    $('stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+    $('stars').style.color='var(--gold)';
+    const w=$('missWrap');
+    if(missed.length){
+      const seen={};let h='<h3>Review these</h3><ul class="miss">';
+      missed.forEach(q=>{const k=q.n+'/'+q.d+q.dir;if(seen[k])return;seen[k]=1;
+        h+='<li>'+srcText(q)+' = <b>'+answerText(q)+'</b></li>'});
+      w.innerHTML=h+'</ul>';
+    }else w.innerHTML='<p class="sub" style="text-align:center">Perfect — no misses! 🏆</p>';
+  }
+
+  $('goBtn').onclick=start;
+  $('checkBtn').onclick=submit;
+  $('againBtn').onclick=start;
+  $('menuBtn').onclick=()=>{$('end').classList.add('hide');$('start').classList.remove('hide')};
+  $('hintBtn').onclick=()=>{
+    if(locked)return;
+    hinted=true;$('hint').textContent='💡 '+hintFor(Q[qi]);$('hint').style.display='block';$('inp').focus();
+  };
+  $('inp').addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&locked&&!$('game').classList.contains('hide'))submit()});
+})();
+</script>
+</body>
+</html>
