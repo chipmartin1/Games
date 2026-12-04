@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Percent Proportion Challenge</title>
+<style>
+  :root{
+    --bg:#f3f6fb; --card:#ffffff; --ink:#1d2433; --muted:#6b7488;
+    --accent:#3b6cf6; --good:#1fa463; --bad:#e04848; --line:#d8deea;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 16px 40px}
+  h1{margin:4px 0 2px;font-size:clamp(1.5rem,4vw,2.2rem)}
+  .sub{color:var(--muted);margin:0 0 16px;text-align:center}
+  .wrap{width:100%;max-width:820px}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .dots{display:flex;gap:8px}
+  .dot{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);background:#fff;transition:all .25s}
+  .dot.on{background:var(--good);border-color:var(--good);transform:scale(1.08)}
+  .stats{color:var(--muted);font-size:.95rem}
+  .stats b{color:var(--ink)}
+  .card{background:var(--card);border-radius:18px;box-shadow:0 6px 24px rgba(30,45,80,.08);padding:24px}
+  .prompt{font-size:clamp(1.4rem,4.5vw,2.1rem);font-weight:700;text-align:center;margin:6px 0 4px}
+  .ask{text-align:center;color:var(--muted);margin-bottom:20px}
+  .options{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  @media (max-width:560px){.options{grid-template-columns:1fr}}
+  .opt{border:3px solid var(--line);background:#fff;border-radius:14px;padding:16px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:14px;font-size:1.55rem;font-family:"Cambria Math","Times New Roman",serif;transition:border-color .15s,transform .1s,background .2s}
+  .opt:hover:not(:disabled){border-color:var(--accent);transform:translateY(-2px)}
+  .opt:disabled{cursor:default}
+  .opt.right{border-color:var(--good);background:#e6f7ee}
+  .opt.wrong{border-color:var(--bad);background:#fdeaea}
+  .opt.fade{opacity:.45}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
+  .frac span{padding:0 8px}
+  .frac .num{border-bottom:2px solid currentColor}
+  .x{font-style:italic;font-weight:700;color:var(--accent)}
+  .eq{font-family:"Segoe UI",sans-serif;font-size:1.3rem}
+  .feedback{min-height:64px;margin-top:18px;text-align:center;font-size:1.1rem}
+  .feedback.good{color:var(--good);font-weight:700}
+  .feedback.bad{color:var(--ink)}
+  .feedback.bad .head{color:var(--bad);font-weight:700;display:block;margin-bottom:4px}
+  .btn{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:12px 26px;font-size:1.05rem;font-weight:700;cursor:pointer;margin-top:10px}
+  .btn:hover{filter:brightness(1.08)}
+  .hintline{margin-top:16px;text-align:center;color:var(--muted);font-size:.95rem}
+  .hintline .frac{font-size:1rem;vertical-align:middle}
+  .tag{display:inline-block;padding:1px 8px;border-radius:6px;font-weight:700}
+  .t-part{background:#fff1d6}.t-whole{background:#dff0ff}.t-pct{background:#ece3ff}
+
+  /* celebration */
+  #win{position:fixed;inset:0;background:rgba(15,25,55,.72);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+  #win.show{display:flex}
+  .winbox{background:#fff;border-radius:24px;padding:36px 28px;text-align:center;max-width:560px;width:100%;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+  .winbox .big{font-size:clamp(2.4rem,8vw,4rem);font-weight:900;margin:0;background:linear-gradient(90deg,#f6a623,#e0487a,#3b6cf6,#1fa463);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .winbox .trophy{font-size:5rem;animation:bounce 1.2s infinite}
+  .winbox p{font-size:1.25rem;margin:10px 0}
+  @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:11}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 style="text-align:center">Percent Proportion Challenge</h1>
+  <p class="sub">Choose the proportion that correctly sets up each problem. Get <b>10 in a row</b> to win!</p>
+
+  <div class="bar">
+    <div class="dots" id="dots"></div>
+    <div class="stats">Streak: <b id="streak">0</b> &nbsp;|&nbsp; Best: <b id="best">0</b> &nbsp;|&nbsp; Correct: <b id="score">0</b>/<b id="tried">0</b></div>
+  </div>
+
+  <div class="card">
+    <div class="prompt" id="prompt"></div>
+    <div class="ask">Which proportion would you use to solve this?</div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="hintline">
+      Remember:
+      <span class="frac"><span class="num"><span class="tag t-part">is</span> (part)</span><span><span class="tag t-whole">of</span> (whole)</span></span>
+      &nbsp;=&nbsp;
+      <span class="frac"><span class="num"><span class="tag t-pct">%</span></span><span>100</span></span>
+    </div>
+  </div>
+</div>
+
+<div id="win">
+  <div class="winbox">
+    <div class="trophy">🏆</div>
+    <h2 class="big">AMAZING!</h2>
+    <p><b>10 correct in a row!</b></p>
+    <p>You are a Percent Proportion Pro! 🎉</p>
+    <p id="winstats" style="color:#6b7488;font-size:1rem"></p>
+    <button class="btn" onclick="restart()">Play Again</button>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+const GOAL = 10;
+let streak = 0, best = 0, score = 0, tried = 0, locked = false, current = null;
+const used = new Set();
+
+const dotsEl = document.getElementById('dots');
+for (let i = 0; i < GOAL; i++) { const d = document.createElement('div'); d.className = 'dot'; dotsEl.appendChild(d); }
+
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const fmt = n => Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+
+/* ---------- Problem generation ---------- */
+const PCTS = [5,10,15,20,25,30,40,50,60,75,80,90,12,35,45,65,70,2,4,8,150,120];
+
+function makeFindPart() {
+  for (let t = 0; t < 200; t++) {
+    const p = pick(PCTS);
+    const w = pick([20,40,50,60,80,120,140,160,200,240,250,300,360,400,450,500,600,800,900,1000,1200]);
+    const part = p * w / 100;
+    if (!Number.isInteger(part) || part === w || part === p) continue;
+    const text = pick([`What is ${p}% of ${w}?`, `Find ${p}% of ${w}.`, `${p}% of ${w} is what number?`]);
+    return { type:'part', p, w, part, unknown:'part', text, key:`part-${p}-${w}`, answer: part };
+  }
+}
+function makeFindPercent() {
+  for (let t = 0; t < 200; t++) {
+    const w = pick([4,5,8,10,16,20,25,40,50,60,80,120,200]);
+    const part = rand(1, w - 1);
+    const p = part * 100 / w;
+    if (Math.round(p * 100) / 100 !== p * 1) {}
+    if (!Number.isInteger(p * 10)) continue; // keep answers like 87.5 but not repeating decimals
+    if (part === 100 || w === 100) continue;
+    const text = pick([`${part} out of ${w} is what percent?`, `What percent of ${w} is ${part}?`, `${part} is what percent of ${w}?`]);
+    return { type:'pct', p, w, part, unknown:'pct', text, key:`pct-${part}-${w}`, answer: p };
+  }
+}
+function makeFindWhole() {
+  for (let t = 0; t < 200; t++) {
+    const p = pick(PCTS.filter(x => x < 100));
+    const w = pick([20,40,60,80,120,160,200,240,300,400,500,600,800,1000,1200,3000]);
+    const part = p * w / 100;
+    if (!Number.isInteger(part) || part === p) continue;
+    const text = pick([`${part} is ${p}% of how much?`, `${part} is ${p}% of what number?`, `${p}% of what number is ${part}?`]);
+    return { type:'whole', p, w, part, unknown:'whole', text, key:`whole-${part}-${p}`, answer: w };
+  }
+}
+
+/* A proportion is [a, b, c, d] meaning a/b = c/d. Each slot is a number or 'x'. */
+function solveX(prop) {
+  const [a,b,c,d] = prop;
+  // a*d = b*c
+  const L = [a,d], R = [b,c];
+  let xSide = L.includes('x') ? L : R, other = xSide === L ? R : L;
+  const k = xSide.find(v => v !== 'x');
+  return (other[0] * other[1]) / k;
+}
+
+function buildOptions(q) {
+  const vals = { part: q.part, whole: q.w, pct: q.p };
+  vals[q.unknown] = 'x';
+  const correct = [vals.part, vals.whole, vals.pct, 100];
+  const items = [vals.part, vals.whole, vals.pct, 100];
+  // all permutations of the 4 items into slots
+  const perms = [];
+  (function permute(arr, l) {
+    if (l === arr.length) { perms.push(arr.slice()); return; }
+    for (let i = l; i < arr.length; i++) { [arr[l],arr[i]]=[arr[i],arr[l]]; permute(arr, l+1); [arr[l],arr[i]]=[arr[i],arr[l]]; }
+  })(items.slice(), 0);
+
+  const seen = new Set([correct.join('|')]);
+  const plausible = [], others = [];
+  for (const p of perms) {
+    const s = p.join('|');
+    if (seen.has(s)) continue;
+    seen.add(s);
+    const sol = solveX(p);
+    if (Math.abs(sol - q.answer) < 1e-9) continue; // equivalent to the correct proportion
+    // "Looks like" the usual form: 100 in a denominator
+    if (p[1] === 100 || p[3] === 100) plausible.push(p); else others.push(p);
+  }
+  shuffle(plausible); shuffle(others);
+  // Mostly plausible distractors, occasionally one odd one
+  let distractors = plausible.slice(0, 3);
+  if (distractors.length < 3) distractors = distractors.concat(others.slice(0, 3 - distractors.length));
+  return shuffle([{ prop: correct, ok: true }, ...distractors.map(p => ({ prop: p, ok: false }))]);
+}
+
+function newQuestion() {
+  let q;
+  for (let t = 0; t < 100; t++) {
+    const r = Math.random();
+    q = r < 0.34 ? makeFindPart() : r < 0.67 ? makeFindPercent() : makeFindWhole();
+    if (q && !used.has(q.key)) break;
+  }
+  used.add(q.key);
+  return q;
+}
+
+/* ---------- Rendering ---------- */
+const cell = v => v === 'x' ? '<span class="x">x</span>' : fmt(v);
+const fracHTML = (n, d) => `<span class="frac"><span class="num">${cell(n)}</span><span>${cell(d)}</span></span>`;
+const propHTML = p => `${fracHTML(p[0], p[1])}<span class="eq">=</span>${fracHTML(p[2], p[3])}`;
+
+function render() {
+  current = newQuestion();
+  current.options = buildOptions(current);
+  document.getElementById('prompt').textContent = current.text;
+  const box = document.getElementById('options');
+  box.innerHTML = '';
+  current.options.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.innerHTML = propHTML(o.prop);
+    b.onclick = () => choose(i, b);
+    box.appendChild(b);
+  });
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback'; fb.innerHTML = '';
+  locked = false;
+}
+
+function unitLabel(q) { return q.unknown === 'pct' ? `x = ${fmt(q.answer)}%` : `x = ${fmt(q.answer)}`; }
+
+function choose(i, btn) {
+  if (locked) return;
+  locked = true;
+  tried++;
+  const q = current, o = q.options[i];
+  const btns = [...document.querySelectorAll('.opt')];
+  btns.forEach(b => b.disabled = true);
+  const fb = document.getElementById('feedback');
+
+  if (o.ok) {
+    score++; streak++; best = Math.max(best, streak);
+    btn.classList.add('right');
+    btns.forEach(b => { if (b !== btn) b.classList.add('fade'); });
+    fb.className = 'feedback good';
+    fb.innerHTML = `✔ Correct! &nbsp;Solving it gives <b>${unitLabel(q)}</b>`;
+    updateStats();
+    if (streak >= GOAL) { setTimeout(celebrate, 900); return; }
+    setTimeout(render, 1500);
+  } else {
+    const lost = streak;
+    streak = 0;
+    btn.classList.add('wrong');
+    const ci = q.options.findIndex(x => x.ok);
+    btns[ci].classList.add('right');
+    btns.forEach((b, k) => { if (k !== ci && b !== btn) b.classList.add('fade'); });
+    const partTxt = q.unknown === 'part' ? 'x' : fmt(q.part);
+    const wholeTxt = q.unknown === 'whole' ? 'x' : fmt(q.w);
+    const pctTxt = q.unknown === 'pct' ? 'x' : fmt(q.p);
+    fb.className = 'feedback bad';
+    fb.innerHTML = `<span class="head">Not quite${lost ? ` — streak reset from ${lost}` : ''}. The correct one is in green.</span>
+      Part (<span class="tag t-part">is</span>) = <b>${partTxt}</b> &nbsp;•&nbsp;
+      Whole (<span class="tag t-whole">of</span>) = <b>${wholeTxt}</b> &nbsp;•&nbsp;
+      Percent = <b>${pctTxt}</b><br>
+      <button class="btn" onclick="render()">Next Problem →</button>`;
+    updateStats();
+  }
+}
+
+function updateStats() {
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('best').textContent = best;
+  document.getElementById('score').textContent = score;
+  document.getElementById('tried').textContent = tried;
+  [...dotsEl.children].forEach((d, i) => d.classList.toggle('on', i < streak));
+}
+
+/* ---------- Celebration ---------- */
+function celebrate() {
+  document.getElementById('winstats').textContent = `It took ${tried} problem${tried === 1 ? '' : 's'} (${score} correct).`;
+  document.getElementById('win').classList.add('show');
+  confetti();
+}
+function restart() {
+  document.getElementById('win').classList.remove('show');
+  streak = 0; score = 0; tried = 0; used.clear();
+  updateStats(); render();
+}
+
+const cv = document.getElementById('confetti'), cx = cv.getContext('2d');
+let pieces = [], animId = null;
+function confetti() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ['#f6a623','#e0487a','#3b6cf6','#1fa463','#9b59f6','#ffd93b'];
+  pieces = Array.from({ length: 260 }, () => ({
+    x: Math.random() * cv.width, y: -20 - Math.random() * cv.height,
+    w: 6 + Math.random() * 8, h: 10 + Math.random() * 10,
+    vy: 2 + Math.random() * 4, vx: -2 + Math.random() * 4,
+    r: Math.random() * Math.PI, vr: -0.2 + Math.random() * 0.4,
+    c: pick(colors)
+  }));
+  const start = performance.now();
+  cancelAnimationFrame(animId);
+  (function frame(now) {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      if (p.y > cv.height + 20 && now - start < 5000) { p.y = -20; p.x = Math.random() * cv.width; }
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c;
+      cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore();
+    });
+    if (now - start < 8000) animId = requestAnimationFrame(frame);
+    else cx.clearRect(0, 0, cv.width, cv.height);
+  })(start);
+}
+
+updateStats();
+render();
+</script>
+</body>
+</html>
