@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Island Survival Adventure</title>
+<style>
+:root{
+  --ink:#10283a; --ink2:#4b6475; --card:#ffffff; --ice:#e9f6f7; --line:#c3dde0;
+  --accent:#0e9aa7; --good:#1b9a57; --bad:#d4443c; --warn:#e29a0c; --gold:#f5b81c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,#7fd3e6 0%,#3fb4cf 38%,#0b6f92 78%,#084a66 100%);background-attachment:fixed;min-height:100vh}
+main{max-width:780px;margin:0 auto;padding:16px 12px 40px}
+.card{background:var(--card);border-radius:20px;padding:20px 20px 24px;box-shadow:0 12px 40px rgba(4,40,60,.4);border-top:8px solid var(--accent)}
+h1{font-size:2.1rem;margin:.1em 0 .2em;line-height:1.1}
+h2{font-size:1.55rem;margin:.2em 0}
+.lead{font-size:1.12rem;line-height:1.55;color:var(--ink2)}
+.center{text-align:center}
+.big{font-size:3rem;text-align:center}
+.btn{font:inherit;font-weight:700;font-size:1.1rem;border:0;border-radius:12px;padding:12px 22px;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.ghost{background:var(--ice);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.btn.wide{width:100%;font-size:1.25rem;padding:15px}
+.btn.good{background:var(--good)}
+.center-btn{display:block;margin:0 auto}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+.hchip{background:var(--ice);border-radius:999px;padding:5px 13px;font-size:.95rem;border:1px solid var(--line);white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.meter{display:flex;align-items:center;gap:8px;background:var(--ice);border:1px solid var(--line);border-radius:12px;padding:5px 10px}
+.meter .mi{font-size:1.2rem}
+.meter .mt{flex:1;height:12px;background:#d4e7ea;border-radius:999px;overflow:hidden}
+.meter .mf{height:100%;background:var(--good);border-radius:999px;transition:width .4s}
+.meter.low .mf{background:var(--bad)}
+.meter.mid .mf{background:var(--warn)}
+.meter.sig .mf{background:#e07b1a}
+.meter .mv{font-weight:700;font-size:.9rem;min-width:3.2em;text-align:right}
+.kicker{text-align:center;color:var(--ink2);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.85rem}
+.story{font-size:1.12rem;line-height:1.6;text-align:center;color:var(--ink2);max-width:600px;margin:8px auto 14px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.act{font:inherit;text-align:left;border:3px solid var(--line);border-radius:16px;background:#fff;padding:14px 14px 12px;cursor:pointer;color:var(--ink)}
+.act:hover{border-color:var(--accent);background:#f3fbfc}
+.act .ae{font-size:2.2rem;line-height:1}
+.act b{display:block;font-size:1.1rem;margin:6px 0 4px}
+.act small{display:block;color:var(--ink2);line-height:1.4;font-size:.9rem}
+.act .now{display:block;margin-top:8px;font-weight:700;font-size:.9rem}
+.act.low{border-color:#eba39e;background:#fff7f6}
+.legend{text-align:center;color:var(--ink2);font-size:.9rem;margin-top:14px;line-height:1.5}
+.roomhead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.remoji{font-size:2.4rem}
+.rname{font-weight:800;font-size:1.25rem}
+.rskill{color:var(--ink2);font-size:.92rem}
+.q{background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:1.35rem;line-height:1.65;margin:8px 0 14px}
+.q b{white-space:nowrap}
+.ansrow{display:flex;gap:10px;flex-wrap:wrap}
+.inwrap{flex:1 1 220px;display:flex;align-items:center;gap:8px;border:3px solid var(--line);border-radius:12px;padding:4px 12px;background:#fff}
+.inwrap:focus-within{border-color:var(--accent)}
+.inwrap input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:1.5rem;padding:8px 2px;color:var(--ink);background:transparent}
+.aff{font-size:1.3rem;color:var(--ink2);font-weight:700}
+.fb{min-height:1.6em;margin:10px 2px 4px;font-weight:700;font-size:1.08rem;line-height:1.45}
+.fb.good{color:var(--good)}.fb.bad{color:var(--bad)}.fb.warn{color:#9a6700}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.row2{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+.hintbox,.solbox{border-radius:12px;padding:12px 16px;margin-top:12px;line-height:1.55;font-size:1.05rem}
+.hintbox{background:#fff8e1;border:1px solid #f0d98a}
+.solbox{background:#eef8f1;border:1px solid #a8d9b9}
+.hintbox small{color:var(--ink2)}
+.result{margin-top:12px;background:#f1faf3;border:2px solid #a8d9b9;border-radius:14px;padding:12px 16px;font-size:1.1rem;line-height:1.5}
+.result.fail{background:#fff4f2;border-color:#eba39e}
+.tbl{border-collapse:collapse;margin:10px 0;font-size:1.1rem}
+.tbl th,.tbl td{border:2px solid var(--line);padding:6px 14px;text-align:center;background:#fff}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .18em;font-size:.9em;line-height:1.15}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 .25em}
+.frac>span:last-child{padding:0 .25em}
+.mixed{display:inline-flex;align-items:center}
+.tips{background:var(--ice);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;line-height:1.7}
+.field{display:block;font-weight:700;margin:12px 0}
+.field input[type=text]{display:block;width:100%;margin-top:6px;font:inherit;font-size:1.2rem;padding:10px 12px;border:3px solid var(--line);border-radius:12px}
+details.teacher{margin-top:18px;color:var(--ink2);line-height:1.6}
+details.teacher summary{cursor:pointer;font-weight:700}
+.splash{font-size:4.2rem;text-align:center}
+.camps{display:grid;gap:12px;margin:12px 0}
+.camp{font:inherit;text-align:left;display:flex;gap:14px;align-items:center;border:3px solid var(--line);border-radius:16px;background:#fff;padding:14px;cursor:pointer;color:var(--ink)}
+.camp:hover{border-color:var(--accent);background:#f3fbfc}
+.camp .ce{font-size:2.6rem}
+.camp b{font-size:1.15rem}
+.camp small{display:block;color:var(--ink2);line-height:1.45;margin-top:3px;font-size:.95rem}
+.nightlist{list-style:none;padding:0;margin:14px 0}
+.nightlist li{background:var(--ice);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.7rem}.stat span{color:var(--ink2);font-size:.9rem}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0}
+.bar .lbl{width:150px;font-weight:700}
+.bar .track{flex:1;height:18px;background:#dcebee;border-radius:999px;overflow:hidden}
+.bar .fill{height:100%;border-radius:999px;display:block}
+.bar .pct{width:110px;text-align:right;font-size:.95rem;color:var(--ink2)}
+.code{font:700 1.5rem ui-monospace,Menlo,Consolas,monospace;background:#10283a;color:#c8f4ff;padding:12px 18px;border-radius:12px;display:table;margin:10px auto;letter-spacing:.08em}
+.mistakes{padding-left:0;list-style:none}
+.mistakes li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fbfeff}
+.mistakes .small{font-size:.98rem;color:var(--ink2);margin-top:6px;line-height:1.55}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;background:var(--ice);border:1px solid var(--line);padding:2px 10px;border-radius:999px;margin-bottom:6px}
+.rank{display:table;margin:8px auto;background:#fff6d6;border:2px solid var(--gold);border-radius:999px;padding:6px 18px;font-weight:800}
+.confetti{position:fixed;top:-20px;font-size:1.6rem;z-index:70;pointer-events:none;animation:cf linear forwards}
+@keyframes cf{to{transform:translate(var(--dx),105vh) rotate(540deg)}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#10283a;color:#fff;padding:12px 20px;border-radius:12px;z-index:60;max-width:90vw;text-align:center}
+@media (max-width:540px){.card{padding:14px}.q{font-size:1.15rem}h1{font-size:1.7rem}.bar .lbl{width:105px}.bar .pct{width:80px}.cards{grid-template-columns:1fr}.act{display:flex;gap:12px;align-items:center}.act b{margin-top:0}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+@media print{.btn{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<main id="app"><noscript>This game needs JavaScript turned on.</noscript></main>
+
+<script>
+(()=>{
+'use strict';
+
+// ===GENS-START
+/* ---------- helpers ---------- */
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[ri(0,a.length-1)];
+const coin=()=>Math.random()<.5;
+const sgn=()=>coin()?1:-1;
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const M=n=>n<0?'\u2212'+Math.abs(n):String(n);            // number with a real minus sign
+const P=n=>n<0?`(\u2212${Math.abs(n)})`:String(n);         // negative numbers get parentheses
+const usd=x=>'$'+x.toFixed(2);
+const tenth=t=>M(t/10);
+const tenthP=t=>P(t/10);
+const dec2=c=>M(c/100);       // cents -> decimal text
+const dec2P=c=>P(c/100);
+function simp(n,d){if(d<0){n=-n;d=-d}const g=gcd(n,d)||1;return[n/g,d/g]}
+const fh=(n,d)=>`<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+function rawFr(n,d){if(d<0){n=-n;d=-d}return(n<0?'\u2212':'')+fh(Math.abs(n),d)}
+function fr(n,d){[n,d]=simp(n,d);if(d===1)return M(n);return rawFr(n,d)}
+function frP(n,d){const[a]=simp(n,d);const s=fr(n,d);return a<0?`(${s})`:s}
+function st(n,d){if(d<0){n=-n;d=-d}const[a,b]=simp(n,d);return(a===n&&b===d)?'':rawFr(n,d)+' = '}   // shows the unsimplified step only if it differs
+const mixH=(w,a,b)=>`<span class="mixed">${w}${fh(a,b)}</span>`;
+function mixAns(n,d){[n,d]=simp(n,d);if(d===1||Math.abs(n)<d)return fr(n,d);const a=Math.abs(n),w=Math.floor(a/d),r=a%d;return(n<0?'\u2212':'')+(r?`<span class="mixed">${w}${fh(r,d)}</span>`:w)}
+function nonTerm(n,d){[n,d]=simp(n,d);while(d%2===0)d/=2;while(d%5===0)d/=5;return d!==1}
+function fa(n,d){                                           // answer object for a fraction result
+  [n,d]=simp(n,d);const imp=d!==1&&Math.abs(n)>d,nt=nonTerm(n,d);
+  let h=fr(n,d);
+  if(imp)h+=` &nbsp;or&nbsp; ${mixAns(n,d)}`;
+  if(d!==1&&!nt)h+=` &nbsp;or&nbsp; ${M(+(n/d).toFixed(4))}`;
+  return{ans:n/d,tol:nt?0.006:1e-6,ansHTML:h};
+}
+function prob(topic,html,ans,o){
+  return Object.assign({topic,html,ans,tol:1e-6,ansHTML:M(+ans.toFixed(4)),hint:'',sol:'',pre:'',post:''},o);
+}
+
+/* ---------- answer reader ---------- */
+function parse(s){
+  s=String(s).replace(/[\u2212\u2013\u2014]/g,'-').replace(/[$,%]/g,'').trim();
+  s=s.replace(/\s*[a-zA-Z\u00b0][a-zA-Z\u00b0.\s]*$/,'').trim().replace(/^-\s+/,'-');
+  let m;
+  if((m=s.match(/^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/))){const d=+m[4];return d?(m[1]?-1:1)*(+m[2]+ +m[3]/d):NaN}
+  if((m=s.match(/^(-?\d+)\s*\/\s*(-?\d+)$/))){return +m[2]?+m[1]/+m[2]:NaN}
+  if(/^-?(\d+\.?\d*|\.\d+)$/.test(s))return parseFloat(s);
+  return NaN;
+}
+
+
+
+/* ---------- island problem generators ---------- */
+function propHelper(mk,unit){                      // proportion a/b = x/c with matching units
+  let a,b,c,x;
+  do{
+    a=ri(2,9);
+    if(coin()){b=ri(2,8);const w=ri(2,9);c=b*w;x=a*w}
+    else{b=pick([2,4,5,8]);c=ri(5,40);x=a*c/b}
+  }while(a===b||c===b);
+  return prob('Proportions',mk(a,b,c),x,{post:unit||'',
+    hint:`Set up a proportion with matching units: ${a}/${b} = x/${c}. Cross multiply, then divide.`,
+    sol:`${fh(a,b)} = ${fh('x',c)}. So x = ${a} \u00d7 ${c} \u00f7 ${b} = <b>${M(+x.toFixed(4))}</b>`});
+}
+function mixedProb(add,mk,unit){                   // mixed-number add/subtract in a story
+  for(;;){
+    const ds=[2,3,4,6,8],b=pick(ds),d=pick(ds),a=ri(1,b-1),c=ri(1,d-1);
+    if(gcd(a,b)!==1||gcd(c,d)!==1)continue;
+    const w1=add?ri(1,5):ri(4,9),w2=add?ri(1,4):ri(1,3),n1=w1*b+a,n2=w2*d+c;
+    const tn=n1*d+(add?1:-1)*n2*b,td=b*d,A=fa(tn,td),op=add?'+':'\u2212';
+    return prob('Rational numbers',mk(mixH(w1,a,b),mixH(w2,c,d)),tn/td,Object.assign(A,{post:unit||'',
+      hint:'Change each mixed number to an improper fraction (or handle the whole numbers and fractions separately), find a common denominator, then '+(add?'add':'subtract')+'. Mixed numbers like 3 1/2 are fine to type.',
+      sol:`${rawFr(n1,b)} ${op} ${rawFr(n2,d)} = ${rawFr(n1*d,td)} ${op} ${rawFr(n2*b,td)} = ${st(tn,td)}<b>${A.ansHTML}</b>`}));
+  }
+}
+function pctOf(mk,unit){                           // find p% of W
+  const W=20*ri(2,15),p=ri(1,19)*5,ans=W*p/100;
+  return prob('Percents',mk(W,p),ans,{post:unit||'',hint:`Change ${p}% to a decimal (${p/100}) and multiply by ${W}.`,sol:`${p/100} \u00d7 ${W} = <b>${ans}</b>`});
+}
+function pctLeft(mk,unit){                         // W minus p%
+  const W=20*ri(2,15),p=ri(1,16)*5,ans=W*(100-p)/100;
+  return prob('Percents',mk(W,p),ans,{post:unit||'',hint:`Two ways: find ${p}% and subtract it, or find ${100-p}% of ${W} directly.`,sol:`${100-p}% of ${W} = ${(100-p)/100} \u00d7 ${W} = <b>${ans}</b>`});
+}
+function pctWhat(mk){                              // part is what percent of W
+  const W=20*ri(1,12),p=ri(1,19)*5,part=W*p/100;
+  return prob('Percents',mk(W,part),p,{post:'%',hint:'Part \u00f7 whole gives a decimal. Multiply by 100 to change it to a percent.',sol:`${part} \u00f7 ${W} = ${p/100}, which is <b>${p}%</b>`});
+}
+function pctWhole(mk,unit){                        // part is p% of what
+  const W=10*ri(2,30),p=10*ri(1,9),part=W*p/100;
+  return prob('Percents',mk(part,p),W,{post:unit||'',hint:`${p}% of the whole is ${part}. Write ${p/100} \u00d7 whole = ${part} and solve.`,sol:`${p/100} \u00d7 whole = ${part}, so whole = ${part} \u00f7 ${p/100} = <b>${W}</b>`});
+}
+
+/* WATER */
+function wInt(){
+  const k=ri(0,2);
+  if(k===0){
+    const a=ri(2,8),b=ri(3,9),c=ri(1,6),ans=-a-b+c;
+    return prob('Integers',`You are digging a well. At sunrise the bottom of the hole is at <b>${M(-a)} ft</b> (below ground level). You dig <b>${b} more feet</b> down, then a mudslide fills <b>${c} feet</b> back in. What is the elevation of the bottom of the hole now?`,ans,{post:'ft',
+      hint:'Digging down is negative and filling in is positive. Start at the sunrise elevation and add each change.',
+      sol:`${M(-a)} + (${M(-b)}) + ${c} = ${M(-a-b)} + ${c} = <b>${M(ans)} ft</b>`});
+  }
+  const a=ri(2,6),t=ri(3,9);
+  if(k===1)return prob('Integers',`Your water jug loses <b>${a} liters</b> every day to leaks and thirst. What integer shows the total <b>change</b> in your water after <b>${t} days</b>?`,-a*t,{post:'L',
+    hint:'A loss is negative. Multiply the daily change by the number of days. Different signs make a negative product.',
+    sol:`(${M(-a)}) \u00d7 ${t} = <b>${M(-a*t)} liters</b>`});
+  return prob('Integers',`Over <b>${t} days</b> your water supply dropped by a total of <b>${a*t} liters</b>, the same amount each day. What integer shows the change <b>per day</b>?`,-a,{post:'L',
+    hint:'The total change is negative. Divide it by the number of days.',
+    sol:`${M(-a*t)} \u00f7 ${t} = <b>${M(-a)}</b>`});
+}
+function wPct(){
+  const k=ri(0,2);
+  if(k===0)return pctOf((W,p)=>`Your rain barrel holds <b>${W} liters</b> when it is full. Right now it is <b>${p}% full</b>. How many liters of water are in it?`,'L');
+  if(k===1)return pctLeft((W,p)=>`You had <b>${W} liters</b> of water. You used <b>${p}%</b> of it for cooking and washing. How many liters are left?`,'L');
+  return pctWhat((W,part)=>`Your barrel holds <b>${W} liters</b> when full. It has <b>${part} liters</b> in it. What percent full is the barrel?`);
+}
+function wPro(){
+  if(coin())return propHelper((a,b,c)=>`Your rain tarp collects <b>${a} liters</b> of water in <b>${b} minutes</b> during a shower. At this rate, how many liters will it collect in <b>${c} minutes</b>?`,'L');
+  const k=ri(2,9),m=pick([3,4,5,6,8]),n=k*m;
+  return prob('Proportions',`A spring fills your bucket with <b>${n} liters</b> in <b>${m} minutes</b>. How many liters per minute is that?`,k,{post:'L/min',
+    hint:'Unit rate = amount \u00f7 time.',sol:`${n} \u00f7 ${m} = <b>${k} liters per minute</b>`});
+}
+function wRat(){
+  if(coin())return mixedProb(false,(m1,m2)=>`Your canteen holds ${m1} liters of water. You drink ${m2} liters. How many liters are left?`,'L');
+  const A=ri(150,899),B=ri(110,499),ans=(A+B)/100;
+  return prob('Rational numbers',`You collect <b>${A/100} liters</b> from the stream and <b>${B/100} liters</b> from a rain shower. How many liters of water did you collect in all?`,ans,{post:'L',
+    hint:'Line up the decimal points (or use your calculator) and add.',sol:`${A/100} + ${B/100} = <b>${M(+ans.toFixed(4))} liters</b>`});
+}
+
+/* FOOD */
+function fInt(){
+  const k=ri(0,2);
+  if(k===0){
+    const a=ri(8,20),b=ri(3,12),c=ri(2,10),ans=a-b-c;
+    return prob('Integers',`Count your fish: you catch <b>${a}</b>, a seagull steals <b>${b}</b>, and <b>${c}</b> spoil in the sun. Evaluate <b>${a} + (${M(-b)}) + (${M(-c)})</b> to find the net change in your fish.`,ans,{
+      hint:'Add the positive and the negatives together. A quick way: add the two negatives first, then combine.',
+      sol:`${a} + (${M(-b)}) + (${M(-c)}) = ${a} \u2212 ${b} \u2212 ${c} = <b>${M(ans)}</b>`});
+  }
+  const a=ri(2,7),t=ri(3,9);
+  if(k===1)return prob('Integers',`You eat <b>${a} coconuts</b> each day. What integer shows the total <b>change</b> in your coconut pile after <b>${t} days</b> (if you gather none)?`,-a*t,{
+    hint:'Eating coconuts decreases the pile, so each day is \u2212'+a+'. Multiply by the number of days.',
+    sol:`(${M(-a)}) \u00d7 ${t} = <b>${M(-a*t)}</b>`});
+  return prob('Integers',`Your pile of berries shrank by a total of <b>${a*t}</b> over <b>${t} days</b>, the same amount each day. What integer shows the change <b>per day</b>?`,-a,{
+    hint:'The total change is negative. Divide by the number of days.',sol:`${M(-a*t)} \u00f7 ${t} = <b>${M(-a)}</b>`});
+}
+function fPct(){
+  const k=ri(0,2);
+  if(k===0)return pctOf((W,p)=>`You pull up a fishing net with <b>${W} fish</b>. <b>${p}%</b> of them are big enough to eat. How many fish can you eat?`,'fish');
+  if(k===1)return pctWhat((W,part)=>`Of the <b>${W} coconuts</b> you gathered, <b>${part}</b> were ripe. What percent of the coconuts were ripe?`);
+  return pctWhole((part,p)=>`You caught <b>${part} fish</b> in the cove. That is <b>${p}%</b> of all the fish in the cove. How many fish are in the cove?`,'fish');
+}
+function fPro(){
+  if(coin())return propHelper((a,b,c)=>`You catch <b>${a} fish</b> in <b>${b} hours</b>. At this rate, how many fish can you catch in <b>${c} hours</b>?`,'fish');
+  const k=ri(2,9),m=pick([3,4,5,6,8]),n=k*m;
+  return prob('Proportions',`A coconut tree drops <b>${n} coconuts</b> in <b>${m} days</b>. How many coconuts per day is that?`,k,{post:'per day',
+    hint:'Unit rate = amount \u00f7 time.',sol:`${n} \u00f7 ${m} = <b>${k} coconuts per day</b>`});
+}
+function fRat(){
+  for(;;){
+    const ds=[2,3,4,5,6,8],b=pick(ds),d=pick(ds),a=ri(1,b-1),c=ri(1,d-1);
+    if(gcd(a,b)!==1||gcd(c,d)!==1)continue;
+    if(coin()){
+      const tn=a*c,td=b*d,A=fa(tn,td);
+      return prob('Rational numbers',`A fish weighs ${fh(c,d)} pound. You eat ${fh(a,b)} of it for lunch. How many pounds of fish did you eat?`,tn/td,Object.assign(A,{post:'lb',
+        hint:'\u201cOf\u201d means multiply. Multiply the numerators, multiply the denominators, and simplify.',
+        sol:`${fh(a,b)} \u00d7 ${fh(c,d)} = ${st(tn,td)}<b>${A.ansHTML}</b>`}));
+    }
+    const k=ri(3,9);
+    return prob('Rational numbers',`You have ${mixAns(k*a,b)} pounds of dried fish. Each meal uses ${fh(a,b)} pound. How many meals can you make?`,k,{
+      hint:'Dividing by a fraction is the same as multiplying by its reciprocal.',
+      sol:`${fr(k*a,b)} \u00f7 ${fh(a,b)} = ${fr(k*a,b)} \u00d7 ${fh(b,a)} = <b>${k}</b> meals`});
+  }
+}
+
+/* SHELTER */
+function sInt(){
+  const k=ri(0,2);
+  if(k===0){
+    const c=ri(3,9),d=ri(2,8),ans=-c-d;
+    return prob('Integers',`The cliff top is at elevation 0. The entrance to your cave shelter is <b>${c} ft</b> below the top, and the cave floor slopes <b>${d} more feet</b> down. What is the elevation of the cave floor?`,ans,{post:'ft',
+      hint:'Below the top means negative. Add the two changes in depth.',sol:`${M(-c)} + (${M(-d)}) = <b>${M(ans)} ft</b>`});
+  }
+  const a=ri(2,8),t=ri(3,9);
+  if(k===1)return prob('Integers',`Each gust of wind blows <b>${a} palm leaves</b> off your roof. What integer shows the total <b>change</b> in the number of leaves after <b>${t} gusts</b>?`,-a*t,{
+    hint:'Each gust is a change of \u2212'+a+'. Multiply by the number of gusts.',sol:`(${M(-a)}) \u00d7 ${t} = <b>${M(-a*t)}</b>`});
+  return prob('Integers',`During a storm the wind blew away a total of <b>${a*t} leaves</b> from your roof, the same number each hour for <b>${t} hours</b>. What integer shows the change <b>per hour</b>?`,-a,{
+    hint:'The total change is negative. Divide by the number of hours.',sol:`${M(-a*t)} \u00f7 ${t} = <b>${M(-a)}</b>`});
+}
+function sPct(){
+  const k=ri(0,2);
+  if(k===0)return pctLeft((W,p)=>`Your roof has <b>${W} palm leaves</b>. A storm blows away <b>${p}%</b> of them. How many leaves are left?`,'leaves');
+  if(k===1){
+    const o=20*ri(1,10),p=pick([10,20,25,50,75,100]),n=o*(100+p)/100;
+    return prob('Percents',`You made your shelter wall taller. It went from <b>${o} logs</b> high to <b>${n} logs</b> high. What is the percent increase?`,p,{post:'%',
+      hint:'Percent change = (change \u00f7 original) \u00d7 100. The original is the starting number.',
+      sol:`Change = ${n-o}. ${n-o} \u00f7 ${o} = ${p/100}, so <b>${p}%</b>`});
+  }
+  return pctWhat((W,part)=>`You need <b>${W} logs</b> for your walls. You have gathered <b>${part}</b> so far. What percent of the logs have you gathered?`);
+}
+function sPro(){
+  if(coin()){
+    const b=pick([2,3,4,5]),L=ri(3,12)/2;
+    return prob('Proportions',`Your shelter plan uses the scale <b>1 inch = ${b} feet</b>. On the plan, the back wall is <b>${L} inches</b> long. How long is the real wall?`,b*L,{post:'ft',
+      hint:'Each inch on the plan stands for the same number of real feet. Multiply.',sol:`${L} \u00d7 ${b} = <b>${M(b*L)} feet</b>`});
+  }
+  return propHelper((a,b,c)=>`It takes <b>${a} palm leaves</b> to cover <b>${b} feet</b> of roof. How many leaves do you need to cover <b>${c} feet</b>?`,'leaves');
+}
+function sRat(){
+  if(coin())return mixedProb(false,(m1,m2)=>`You have a ${m1}-foot log. You cut off ${m2} feet to make a support pole. How many feet of log are left?`,'ft');
+  const k=ri(2,9),Qt=ri(11,60),total=Qt*k/10,q=Qt/10;
+  return prob('Rational numbers',`A vine <b>${total} meters</b> long is cut into <b>${k} equal pieces</b> to tie your roof together. How long is each piece?`,q,{post:'m',
+    hint:'Divide the total length by the number of pieces. Use your calculator.',sol:`${total} \u00f7 ${k} = <b>${q} meters</b>`});
+}
+
+/* RESCUE SIGNAL */
+function gInt(){
+  const k=ri(0,2);
+  if(k===0){
+    const c=ri(2,6),d=ri(3,9);
+    return prob('Integers',`At low tide the water is <b>${c} feet</b> below your beach marker (elevation ${M(-c)}). At high tide it is <b>${d} feet</b> above the marker. How many feet does the tide rise?`,c+d,{post:'ft',
+      hint:'The rise is the difference: high tide \u2212 low tide. Subtracting a negative is the same as adding.',
+      sol:`${d} \u2212 (${M(-c)}) = ${d} + ${c} = <b>${c+d} feet</b>`});
+  }
+  const a=ri(2,6),t=ri(3,8);
+  if(k===1)return prob('Integers',`Your signal fire burns <b>${a} logs</b> every hour. What integer shows the total <b>change</b> in your log pile after <b>${t} hours</b>?`,-a*t,{
+    hint:'Burning logs is a loss, so each hour is \u2212'+a+'. Multiply by the number of hours.',sol:`(${M(-a)}) \u00d7 ${t} = <b>${M(-a*t)}</b>`});
+  return prob('Integers',`Your signal fire burned a total of <b>${a*t} logs</b> over <b>${t} hours</b>, the same number each hour. What integer shows the change in logs <b>per hour</b>?`,-a,{
+    hint:'The total change is negative. Divide by the number of hours.',sol:`${M(-a*t)} \u00f7 ${t} = <b>${M(-a)}</b>`});
+}
+function gPct(){
+  const k=ri(0,2);
+  if(k===0)return pctOf((W,p)=>`You flash your signal mirror <b>${W} times</b>. <b>${p}%</b> of the flashes point toward the horizon where ships pass. How many flashes point toward the horizon?`,'flashes');
+  if(k===1)return pctWhat((W,part)=>`You need <b>${W} rocks</b> to spell SOS on the beach. You have placed <b>${part}</b>. What percent of the rocks have you placed?`);
+  return pctWhole((part,p)=>`You have gathered <b>${part} logs</b> for the signal fire. That is <b>${p}%</b> of the logs you need. How many logs do you need in all?`,'logs');
+}
+function gPro(){
+  if(coin()){
+    const a=pick([2,4,5]),b=pick([10,15,20,25,30,40]),c=ri(3,15)/2,ans=b*c/a;
+    return prob('Proportions',`On your island map, <b>${a} inches</b> represents <b>${b} miles</b>. The shipping lane is <b>${c} inches</b> from your island on the map. How many real miles away is it?`,ans,{post:'miles',
+      hint:`Set up ${a} inches / ${b} miles = ${c} inches / x miles, then solve.`,sol:`${fh(a,b)} = ${fh(c,'x')}. So x = ${b} \u00d7 ${c} \u00f7 ${a} = <b>${M(ans)} miles</b>`});
+  }
+  const s=ri(8,40),t=ri(2,6),d=s*t;
+  return prob('Proportions',`A rescue boat travels <b>${d} miles</b> in <b>${t} hours</b> at a steady speed. How many miles per hour is that?`,s,{post:'mph',
+    hint:'Unit rate = distance \u00f7 time.',sol:`${d} \u00f7 ${t} = <b>${s} miles per hour</b>`});
+}
+function gRat(){
+  const k=ri(0,2);
+  if(k===0){
+    for(;;){
+      const ds=[2,3,4,5,6,8],b=pick(ds),d=pick(ds),a=ri(1,b-1),c=ri(1,d-1);
+      if(gcd(a,b)!==1||gcd(c,d)!==1||a*d<=c*b)continue;
+      const tn=a*d-c*b,td=b*d,A=fa(tn,td),l=lcm(b,d);
+      return prob('Rational numbers',`Your SOS flag needs ${fh(a,b)} yard of cloth. You have ${fh(c,d)} yard. How much more cloth do you need?`,tn/td,Object.assign(A,{post:'yd',
+        hint:'Find a common denominator, rewrite both fractions, then subtract the numerators.',
+        sol:`${fh(a,b)} \u2212 ${fh(c,d)} = ${rawFr(a*l/b,l)} \u2212 ${rawFr(c*l/d,l)} = ${st(tn,td)}<b>${A.ansHTML}</b>`}));
+    }
+  }
+  if(k===1){
+    const A=ri(500,990),B=ri(110,400),ans=(A-B)/100;
+    return prob('Rational numbers',`A ship\u2019s light is <b>${A/100} km</b> away. The ship moves <b>${B/100} km</b> closer. How far away is it now?`,ans,{post:'km',
+      hint:'Subtract. Line up the decimal points or use your calculator.',sol:`${A/100} \u2212 ${B/100} = <b>${M(+ans.toFixed(4))} km</b>`});
+  }
+  const A=ri(12,95),B=ri(12,95),ans=A*B/100;
+  return prob('Rational numbers',`Your signal fire burns <b>${A/10} kg</b> of wood each hour. How many kilograms does it burn in <b>${B/10} hours</b>?`,ans,{post:'kg',
+    hint:'Multiply the decimals. Use your calculator.',sol:`${A/10} \u00d7 ${B/10} = <b>${M(+ans.toFixed(4))} kg</b>`});
+}
+
+const GENS={
+  WAT:{INT:wInt,PCT:wPct,PRO:wPro,RAT:wRat},
+  FOOD:{INT:fInt,PCT:fPct,PRO:fPro,RAT:fRat},
+  SHEL:{INT:sInt,PCT:sPct,PRO:sPro,RAT:sRat},
+  SIG:{INT:gInt,PCT:gPct,PRO:gPro,RAT:gRat}
+};
+// ===GENS-END
+
+/* ---------- game data ---------- */
+const MAXH=5,DAYS=6,SLOTS=3;
+const SLOT_NAMES=[['\ud83c\udf05','Morning'],['\u2600\ufe0f','Afternoon'],['\ud83c\udf07','Evening']];
+const SLOT_PROMPT=['The sun is up. What is the most important thing to do first?','The midday heat is on. What will you work on now?','The sun is sinking. One more job before dark.'];
+const TOPICS=['INT','PCT','PRO','RAT'];
+const TOPIC_NAME={INT:'Integers',PCT:'Percents',PRO:'Proportions',RAT:'Rational numbers'};
+const STAT_ORDER=['WAT','FOOD','SHEL','SIG'];
+const LMAX={WAT:10,FOOD:10,SHEL:10,SIG:20};
+const INFO={
+  WAT:{emoji:'\ud83d\udca7',label:'Water',title:'Find fresh water',desc:'Rain, a stream, or a well. Your water drops every night.',
+    win:['You found clean drinking water!','Your jugs are filling up!','Fresh water. Your throat says thank you.'],lose:'The water you found was salty and made you sick.'},
+  FOOD:{emoji:'\ud83c\udf56',label:'Food',title:'Find food',desc:'Fish, coconuts, and berries. You eat every night.',
+    win:['Dinner is served. You found plenty to eat!','Your stomach is happy!','Great haul of food today!'],lose:'You came back empty-handed and scraped your knee on the rocks.'},
+  SHEL:{emoji:'\ud83c\udfd5\ufe0f',label:'Shelter',title:'Build your shelter',desc:'A strong shelter protects you from storms.',
+    win:['Your shelter is stronger than before!','Another wall goes up!','Nice work. That roof looks sturdy.'],lose:'The wall collapsed and you got scratched up.'},
+  SIG:{emoji:'\ud83d\udce1',label:'Signal',title:'Build a rescue signal',desc:'Fires, mirrors, and SOS rocks. A bigger signal means a better rescue.',
+    win:['Your signal is bigger and brighter!','Anyone passing by will spot that!','The SOS is bold and clear!'],lose:'Your signal fizzled out and you burned your hand a little.'}
+};
+const CAMPS={
+  beach:{emoji:'\ud83c\udfd6\ufe0f',name:'Beach camp',bonus:'FOOD',need:5,desc:'Easy fishing: <b>+1 extra \ud83c\udf56</b> whenever you find food. But the open beach makes storms rougher (you need Shelter 5 or more to stay safe).'},
+  jungle:{emoji:'\ud83c\udf34',name:'Jungle camp',bonus:'WAT',need:3,desc:'Streams and big leaves: <b>+1 extra \ud83d\udca7</b> whenever you find water. The trees block the wind (you need Shelter 3 or more in a storm).'},
+  cliff:{emoji:'\u26f0\ufe0f',name:'Cliff camp',bonus:'SIG',need:4,desc:'A high lookout: <b>+1 extra \ud83d\udce1</b> whenever you work on your signal. (You need Shelter 4 or more in a storm.)'}
+};
+const EVENTS=['storm','rain','fish','ship','calm','crabs'];
+
+/* ---------- state ---------- */
+const app=document.getElementById('app');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=ms=>{ms=Math.max(0,Math.round(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
+const sh=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const S={name:''};
+function reset(){
+  Object.assign(S,{screen:'start',day:1,slot:0,lv:{WAT:5,FOOD:5,SHEL:3,SIG:0},hearts:MAXH,camp:null,topicCount:{INT:0,PCT:0,PRO:0,RAT:0},
+    results:[],mistakes:[],cur:null,final:null,nightLog:[],lastEvent:null,hints:0,elapsed:0,last:Date.now(),running:false,lostNight:0});
+}
+reset();
+const heartsStr=()=>Array.from({length:MAXH},(_,i)=>i<S.hearts?'\u2764\ufe0f':'\ud83d\udda4').join('');
+function meter(k){
+  const v=S.lv[k],mx=LMAX[k],pc=Math.min(100,Math.round(100*v/mx));
+  const cls=k==='SIG'?'sig':v<=2?'low':v<=4?'mid':'';
+  return `<div class="meter ${cls}" title="${INFO[k].label}"><span class="mi">${INFO[k].emoji}</span><span class="mt"><span class="mf" style="display:block;width:${pc}%"></span></span><span class="mv">${v}${k==='SIG'?'':'/'+mx}</span></div>`;
+}
+function hudHTML(){
+  return `<div class="hchip"><span>${heartsStr()}</span></div><div class="hchip"><span>\u23f1 <b id="clock">${fmtT(S.elapsed)}</b></span><span>${S.screen==='final'||S.day>DAYS?'\ud83d\ude81 Rescue Day':'\ud83d\udcc5 Day <b>'+Math.min(S.day,DAYS)+'</b>/'+DAYS}</span></div>`
+    +STAT_ORDER.map(meter).join('');
+}
+function updateHud(){const h=$('#hud');if(h)h.innerHTML=hudHTML()}
+setInterval(()=>{const n=Date.now();if(S.running)S.elapsed+=n-S.last;S.last=n;const c=$('#clock');if(c)c.textContent=fmtT(S.elapsed)},500);
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),5000)}
+
+/* ---------- start & camp ---------- */
+function renderStart(){
+  S.screen='start';S.running=false;
+  app.innerHTML=`<section class="card">
+  <div class="big">\ud83c\udfdd\ufe0f\u26f5\ud83c\udf34</div>
+  <h1 class="center">Island Survival Adventure</h1>
+  <p class="lead">Your sailboat sank in a storm, and you washed up alone on a tropical island. A rescue plane is searching for you, but you have to survive six days and build a signal big enough to be seen. Every choice you make needs math to work!</p>
+  <div class="tips"><b>How to play</b> (calculators are allowed!)<br>
+   \u2022 Each day you do <b>3 jobs</b>: morning, afternoon, and evening. Pick the job your island needs most.<br>
+   \u2022 Each job is a math problem. Get it right to boost \ud83d\udca7 Water, \ud83c\udf56 Food, \ud83c\udfd5\ufe0f Shelter, or your \ud83d\udce1 Signal.<br>
+   \u2022 Every <b>night</b> you use 2 \ud83d\udca7, 2 \ud83c\udf56, and your shelter wears down. If you run out, you lose \u2764\ufe0f.<br>
+   \u2022 Surprises happen at night: storms, rain, fish, and maybe a passing ship.<br>
+   \u2022 A bigger \ud83d\udce1 signal means a better rescue: <b>8+</b> a ship spots you, <b>15+</b> a helicopter comes!<br>
+   \u2022 Type your answers: <b>-5</b> \u00b7 <b>3/4</b> \u00b7 <b>2 1/2</b> \u00b7 <b>4.5</b>. No units needed.</div>
+  <label class="field">Your name <input type="text" id="nm" maxlength="30" placeholder="First name" autocomplete="off" value="${esc(S.name)}"></label>
+  <button class="btn wide" id="startBtn">Wash ashore \u25b6</button>
+  <details class="teacher"><summary>For teachers</summary>
+   <p>Six days with three jobs each, plus a four-question Rescue Day finale: 22 questions, about 15\u201320 minutes. Problems are randomized and cover integers, percents, proportions and unit rates, and fraction/decimal operations, all in island stories.
+   The game cycles topics so each gets about the same number of questions, whichever jobs the student picks.</p>
+   <p>Branching: students choose a camp (each has a bonus and a storm-safety need), decide which need to meet each time, and face random night events, so no two plays match. Three endings (helicopter, ship, raft) depend on how well they built their signal.
+   Students get two tries per job. After a second miss they see a worked solution, the job fails, and they lose a \u2764\ufe0f (they never get stuck: at zero hearts they recover with 3).
+   The final screen shows accuracy by topic, missed problems with solutions, and a completion code.</p></details></section>`;
+  $('#startBtn').onclick=()=>{const nm=$('#nm').value.trim();reset();S.name=nm;renderCamp()};
+}
+function renderCamp(){
+  S.screen='camp';S.running=false;
+  app.innerHTML=`<section class="card"><div class="splash">\ud83c\udf0a\ud83e\uddd1\u200d\ud83e\uddb1</div><h2 class="center">You wake up on the sand</h2>
+  <p class="story">Your head is pounding, but you are alive. Before the sun gets high, you need to choose where to set up camp. This choice stays with you for the whole adventure.</p>
+  <div class="camps">${Object.entries(CAMPS).map(([id,c])=>`<button type="button" class="camp" data-c="${id}"><span class="ce">${c.emoji}</span><span><b>${c.name}</b><small>${c.desc}</small></span></button>`).join('')}</div></section>`;
+  document.querySelectorAll('.camp').forEach(b=>b.onclick=()=>{S.camp=CAMPS[b.dataset.c];S.campId=b.dataset.c;S.day=1;S.slot=0;S.running=true;S.last=Date.now();renderDay()});
+}
+
+/* ---------- day menu ---------- */
+function renderDay(){
+  S.screen='day';S.running=true;S.last=Date.now();
+  const [se,sn]=SLOT_NAMES[S.slot];
+  app.innerHTML=`<section class="card"><div class="hud" id="hud">${hudHTML()}</div>
+  <div class="kicker">Day ${S.day} of ${DAYS} \u00b7 ${S.camp.emoji} ${S.camp.name}</div>
+  <h2 class="center">${se} ${sn}</h2><p class="story">${SLOT_PROMPT[S.slot]}</p>
+  <div class="cards">${STAT_ORDER.map(k=>{const i=INFO[k],v=S.lv[k],low=k!=='SIG'&&v<=3;
+    return `<button type="button" class="act ${low?'low':''}" data-k="${k}"><span class="ae">${i.emoji}</span><span><b>${i.title}</b><small>${i.desc}</small><span class="now">${k==='SIG'?'Signal: '+v:'Now: '+v+'/'+LMAX[k]}${low?' \u26a0\ufe0f low':''}${S.camp.bonus===k?' \u00b7 camp bonus +1':''}</span></span></button>`}).join('')}</div>
+  <div class="legend">Each night: \u22122 \ud83d\udca7 \u00b7 \u22122 \ud83c\udf56 \u00b7 \u22121 \ud83c\udfd5\ufe0f. Storms need Shelter ${S.camp.need}+ to stay safe. Signal 8+ = ship, 15+ = helicopter.</div></section>`;
+  document.querySelectorAll('.act').forEach(b=>b.onclick=()=>startActivity(b.dataset.k));
+}
+function pickTopic(){
+  const mn=Math.min(...TOPICS.map(t=>S.topicCount[t])),c=TOPICS.filter(t=>S.topicCount[t]===mn),t=pick(c);
+  S.topicCount[t]++;return t;
+}
+function makeProb(g,prev){let p;for(let i=0;i<15;i++){p=g();if(!prev||p.html!==prev.html)break}return p}
+function startActivity(k){
+  const t=pickTopic();
+  S.cur={kind:'act',k,t,p:makeProb(GENS[k][t]),attempts:0,hinted:false,first:true,mode:'answering',mistake:null};
+  renderProblem();
+}
+
+/* ---------- problem screen ---------- */
+function renderProblem(){
+  const c=S.cur,p=c.p,i=INFO[c.k];
+  S.screen='problem';S.running=true;S.last=Date.now();
+  const head=c.kind==='final'?`Rescue Day \u00b7 Final push ${S.final.idx+1} of ${S.final.gens.length}`:`Day ${S.day} \u00b7 ${SLOT_NAMES[S.slot][1]}`;
+  app.innerHTML=`<section class="card"><div class="hud" id="hud">${hudHTML()}</div>
+  <div class="roomhead"><div class="remoji">${i.emoji}</div><div><div class="rname">${c.kind==='final'?'Light the rescue signal':i.title}</div><div class="rskill">${head} \u00b7 ${TOPIC_NAME[c.t]}</div></div></div>
+  <div class="q">${p.html}</div>
+  <div class="ansrow"><div class="inwrap">${p.pre?`<span class="aff">${p.pre}</span>`:''}
+   <input id="inp" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type your answer">
+   ${p.post?`<span class="aff">${p.post}</span>`:''}</div><button class="btn" id="go">Check \u2714</button></div>
+  <div class="fb" id="fb" role="status" aria-live="polite"></div>
+  <div class="row2"><button class="btn ghost" id="hintBtn">\ud83d\udca1 Hint (\u22121 reward)</button></div>
+  <div class="hintbox" id="hintbox" hidden></div><div class="solbox" id="solbox" hidden></div><div id="res"></div></section>`;
+  $('#go').onclick=onGo;
+  $('#inp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();onGo()}});
+  $('#hintBtn').onclick=showHint;
+  setTimeout(()=>$('#inp')&&$('#inp').focus(),0);
+}
+function fb(m,cls){const f=$('#fb');if(f){f.className='fb '+(cls||'');f.textContent=m}}
+function onGo(){const c=S.cur;if(!c)return;if(c.mode==='answering')check();else if(c.mode==='done')afterJob()}
+function showHint(){
+  const c=S.cur;if(!c||c.mode!=='answering')return;
+  const hb=$('#hintbox');hb.hidden=false;
+  hb.innerHTML=`\ud83d\udca1 ${c.p.hint} <small>(reward \u22121)</small>`;
+  if(!c.hinted){c.hinted=true;S.hints++}
+  $('#inp').focus();
+}
+function loseHeart(){
+  S.hearts--;let ko=false;
+  if(S.hearts<=0){S.hearts=3;ko=true}
+  return ko;
+}
+function check(){
+  const c=S.cur,p=c.p,raw=$('#inp').value;
+  if(!raw.trim()){fb('Type an answer first.','warn');return}
+  const v=parse(raw);
+  if(isNaN(v)){fb('I couldn\u2019t read that. Try a number like -12, 3/4, 2 1/2, or 4.5.','warn');return}
+  c.attempts++;
+  if(Math.abs(v-p.ans)<=p.tol){
+    S.results.push({topic:TOPIC_NAME[c.t],first:c.first});
+    finishJob(true);return;
+  }
+  c.first=false;
+  if(!c.mistake){c.mistake={topic:TOPIC_NAME[c.t],html:p.html,ansHTML:p.ansHTML,sol:p.sol,given:[raw.trim()]};S.mistakes.push(c.mistake)}
+  else c.mistake.given.push(raw.trim());
+  const w=$('.inwrap');w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');
+  if(c.attempts>=2){S.results.push({topic:TOPIC_NAME[c.t],first:false});finishJob(false);return}
+  let m;
+  if(p.ans!==0&&Math.abs(v+p.ans)<=p.tol)m='Close! Check your sign (positive or negative). You have one more try.';
+  else if(p.post==='%'&&Math.abs(v*100-p.ans)<=0.01)m='That looks like a decimal. Write it as a percent (like 25, not 0.25). You have one more try.';
+  else m='Not quite. Check your work. You have one more try.';
+  fb(m,'bad');$('#inp').select();
+}
+function finishJob(ok){
+  const c=S.cur,i=INFO[c.k];c.mode='done';
+  $('#inp').disabled=true;$('#hintBtn').style.display='none';
+  let html='';
+  if(c.kind==='final'){
+    if(ok){const g=Math.max(1,(c.first?2:1)-(c.hinted?1:0));S.lv.SIG=Math.min(LMAXFINAL,S.lv.SIG+g);html=`\ud83d\udce1 The signal grows brighter: <b>+${g}</b> Signal.`;fb(pick(i.win),'good')}
+    else{html='The flare sputters out this time. Look at how it works below.';fb('Not this time.','bad')}
+  }else if(ok){
+    let g=(c.first?3:2)-(c.hinted?1:0);g=Math.max(1,g);
+    const bonus=S.camp.bonus===c.k?1:0;
+    S.lv[c.k]=Math.min(c.k==='SIG'?LMAXFINAL:LMAX[c.k],S.lv[c.k]+g+bonus);
+    html=`${i.emoji} <b>+${g+bonus} ${i.label}</b>${bonus?` (includes +1 ${S.camp.name} bonus)`:''}${c.first?'':' \u00b7 second try, so a smaller reward'}${c.hinted?' \u00b7 hint used':''}`;
+    fb(pick(i.win),'good');
+  }else{
+    const ko=loseHeart();
+    html=`${i.lose} <b>\u22121 \u2764\ufe0f</b>${ko?'<br>\ud83d\ude35 You collapsed from exhaustion. After a long rest you wake up with 3 \u2764\ufe0f.':''}`;
+    fb('The job did not work out.','bad');
+  }
+  if(!ok){const sb=$('#solbox');sb.hidden=false;sb.innerHTML=`<b>Here\u2019s how it works:</b><br>${c.p.sol}<br><br>The answer was ${c.p.ansHTML}.`}
+  $('#res').innerHTML=`<div class="result ${ok?'':'fail'}">${html}</div><div class="row2" style="margin-top:12px"><button class="btn good" id="cont">Continue \u25b6</button></div>`;
+  $('#cont').onclick=afterJob;$('#cont').focus();
+  const g=$('#go');g.style.display='none';
+  updateHud();
+}
+const LMAXFINAL=20;
+function afterJob(){
+  const c=S.cur;if(!c||c.mode!=='done')return;
+  c.mode='gone';
+  if(c.kind==='final'){S.final.idx++;if(S.final.idx>=S.final.gens.length)renderEnd();else nextFinal();return}
+  S.slot++;
+  if(S.slot>=SLOTS)runNight();else renderDay();
+}
+
+/* ---------- night ---------- */
+function runNight(){
+  const L=[];S.nightLog=L;S.lostNight=0;
+  S.lv.WAT-=2;S.lv.FOOD-=2;S.lv.SHEL-=1;
+  L.push('\ud83c\udf19 Overnight you used 2 \ud83d\udca7 and 2 \ud83c\udf56, and the weather wore your shelter down by 1 \ud83c\udfd5\ufe0f.');
+  if(S.lv.WAT<0){S.lv.WAT=0;S.lostNight++;L.push('\ud83d\udca7 You ran out of water and went to bed thirsty. <b>\u22121 \u2764\ufe0f</b>')}
+  if(S.lv.FOOD<0){S.lv.FOOD=0;S.lostNight++;L.push('\ud83c\udf56 You ran out of food and went to bed hungry. <b>\u22121 \u2764\ufe0f</b>')}
+  if(S.lv.SHEL<0)S.lv.SHEL=0;
+  const pool=EVENTS.filter(e=>e!==S.lastEvent&&!(e==='storm'&&S.day===1));
+  const ev=pick(pool);S.lastEvent=ev;
+  if(ev==='storm'){
+    if(S.lv.SHEL>=S.camp.need)L.push(`\u26c8\ufe0f A storm rolled in, but your shelter (${S.lv.SHEL}) was strong enough. You stayed dry and safe!`);
+    else{S.lv.SHEL=Math.max(0,S.lv.SHEL-2);S.lostNight++;L.push(`\u26c8\ufe0f A storm tore through camp! Your shelter was too weak (${S.camp.name} needs ${S.camp.need}+). <b>\u22121 \u2764\ufe0f</b> and <b>\u22122 \ud83c\udfd5\ufe0f</b>.`)}
+  }else if(ev==='rain'){S.lv.WAT=Math.min(LMAX.WAT,S.lv.WAT+2);L.push('\ud83c\udf27\ufe0f A rain shower filled your containers. <b>+2 \ud83d\udca7</b>')}
+  else if(ev==='fish'){S.lv.FOOD=Math.min(LMAX.FOOD,S.lv.FOOD+2);L.push('\ud83d\udc1f A school of fish washed into the tide pool. <b>+2 \ud83c\udf56</b>')}
+  else if(ev==='ship'){
+    if(S.lv.SIG>=3){S.lv.SIG+=1;L.push('\ud83d\udea2 You saw a ship\u2019s lights far away. Your signal glowed, and you think they might have seen it. <b>+1 \ud83d\udce1</b>')}
+    else L.push('\ud83d\udea2 You saw a ship\u2019s lights far away, but your signal was too small to be noticed. Build a bigger one!');
+  }else if(ev==='calm'){L.push('\ud83c\udf1f A calm, starry night. You feel hopeful.')}
+  else{const b=S.lv.FOOD>0?1:0;S.lv.FOOD=Math.max(0,S.lv.FOOD-b);L.push(b?'\ud83e\udd80 Crabs raided your food supply while you slept. <b>\u22121 \ud83c\udf56</b>':'\ud83e\udd80 Crabs sniffed around camp, but you had no food for them to steal.')}
+  // hearts
+  const lost=S.lostNight;
+  if(lost>0){S.hearts-=lost;if(S.hearts<=0){S.hearts=3;L.push('\ud83d\ude35 You collapsed from exhaustion. After a long rest you wake up with 3 \u2764\ufe0f.')}}
+  else if(S.hearts<MAXH){S.hearts++;L.push('\ud83d\ude34 You slept well. <b>+1 \u2764\ufe0f</b>')}
+  renderNight();
+}
+function renderNight(){
+  S.screen='night';S.running=false;
+  const last=S.day>=DAYS;
+  app.innerHTML=`<section class="card"><div class="hud" id="hud">${hudHTML()}</div>
+  <div class="splash">\ud83c\udf19</div><h2 class="center">Night ${S.day}</h2>
+  <ul class="nightlist">${S.nightLog.map(x=>`<li>${x}</li>`).join('')}</ul>
+  <button class="btn center-btn" id="next">${last?'Rescue Day \u25b6':'Start Day '+(S.day+1)+' \u25b6'}</button></section>`;
+  $('#next').onclick=()=>{S.day++;S.slot=0;if(last)renderFinalIntro();else{S.running=true;S.last=Date.now();renderDay()}};
+  $('#next').focus();
+}
+
+/* ---------- rescue day ---------- */
+function renderFinalIntro(){
+  S.screen='final';S.running=false;
+  S.final={idx:0,gens:sh(TOPICS)};
+  app.innerHTML=`<section class="card"><div class="hud" id="hud">${hudHTML()}</div>
+  <div class="splash">\ud83d\ude81</div><h2 class="center">Rescue Day!</h2>
+  <p class="story">You hear an engine far off. A search plane is flying the area, and this is your last chance to be seen. Light your signal! You have <b>four final challenges</b>. Each one you solve makes your \ud83d\udce1 signal brighter.</p>
+  <div class="tips" style="text-align:center">Right now your signal is <b>${S.lv.SIG}</b>. <b>8+</b> gets a ship \u00b7 <b>15+</b> brings a helicopter.</div>
+  <button class="btn center-btn" id="go">Light the signal \ud83d\udd25</button></section>`;
+  $('#go').onclick=()=>{S.running=true;S.last=Date.now();nextFinal()};
+  $('#go').focus();
+}
+function nextFinal(){
+  const t=S.final.gens[S.final.idx];
+  S.cur={kind:'final',k:'SIG',t,p:makeProb(GENS.SIG[t]),attempts:0,hinted:false,first:true,mode:'answering',mistake:null};
+  S.topicCount[t]++;
+  renderProblem();
+}
+
+/* ---------- ending ---------- */
+function renderEnd(){
+  S.running=false;S.screen='end';
+  const total=S.results.length,first=S.results.filter(x=>x.first).length,pct=total?Math.round(100*first/total):0;
+  const s=S.lv.SIG;
+  const E=s>=15?{emoji:'\ud83d\ude81',title:'A helicopter rescue!',text:'Your signal was so bright and bold that the search plane spotted it right away and radioed a helicopter. Within the hour, you are lifted off the island.'}
+   :s>=8?{emoji:'\ud83d\udea2',title:'A ship rescue!',text:'A fishing ship saw your signal fire and sailed in close. The crew waves you aboard and hands you a hot meal.'}
+   :{emoji:'\u26f5',title:'You sailed to safety!',text:'The plane flew past before it could see your small signal. But you did not give up: you built a raft from your shelter logs and sailed until a fishing boat found you. A bigger signal would have saved you days!'};
+  const rank=pct>=90?'\ud83c\udfc5 Master Survivor':pct>=75?'\ud83e\udd47 Expert Castaway':pct>=60?'\ud83e\udd48 Skilled Survivor':'\ud83e\udd49 Brave Castaway';
+  const bars=TOPICS.map(t=>{
+    const n=TOPIC_NAME[t],rs=S.results.filter(x=>x.topic===n),c=rs.filter(x=>x.first).length,pc=rs.length?Math.round(100*c/rs.length):0;
+    const col=pc>=80?'var(--good)':pc>=60?'var(--warn)':'var(--bad)';
+    return `<div class="bar"><span class="lbl">${n}</span><span class="track"><span class="fill" style="width:${pc}%;background:${col}"></span></span><span class="pct">${c}/${rs.length} first try</span></div>`;
+  }).join('');
+  const init=(S.name.split(/\s+/).filter(Boolean).map(w=>w[0]).join('').toUpperCase().slice(0,3))||'ANON';
+  const code=`ISLE-${init}-${pct}-${s}`;
+  const ms=S.mistakes.map(m=>`<li><span class="tag">${m.topic}</span><div>${m.html}</div>
+    <div class="small">You answered: ${m.given.map(esc).join(', ')} &nbsp;\u00b7&nbsp; Correct answer: ${m.ansHTML}</div><div class="small">${m.sol}</div></li>`).join('');
+  app.innerHTML=`<section class="card" style="--accent:#f5b81c"><div class="big">${E.emoji}\ud83c\udf34</div>
+  <h1 class="center">${S.name?esc(S.name)+', ':''}${E.title}</h1>
+  <p class="lead center">${E.text}</p><div class="rank">${rank}</div>
+  <div class="stats">
+   <div class="stat"><b>${fmtT(S.elapsed)}</b><span>Adventure time</span></div>
+   <div class="stat"><b>${s}</b><span>\ud83d\udce1 Signal strength</span></div>
+   <div class="stat"><b>${pct}%</b><span>Right on the first try (${first}/${total})</span></div>
+   <div class="stat"><b>${S.hearts}/${MAXH} \u2764\ufe0f</b><span>Health at rescue</span></div></div>
+  <h2>How you did by topic</h2>${bars}
+  <h2>Show your teacher</h2><div class="code">${esc(code)}</div>
+  <h2>Problems to review</h2>
+  ${S.mistakes.length?`<details open><summary>${S.mistakes.length} problem${S.mistakes.length>1?'s':''} gave you trouble. Look at how each one works.</summary><ul class="mistakes">${ms}</ul></details>`
+    :'<p class="lead">No misses at all. A perfect survival! \ud83c\udf89</p>'}
+  <p class="legend">Try again with a different camp and see how your story changes!</p>
+  <div class="row2" style="margin-top:14px"><button class="btn" id="again">Play again (new problems) \u21bb</button><button class="btn ghost" id="print">Print this page</button></div></section>`;
+  $('#again').onclick=()=>{const nm=S.name;reset();S.name=nm;renderStart()};
+  $('#print').onclick=()=>window.print();
+  confetti();
+}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(let i=0;i<46;i++){
+    const c=document.createElement('span');c.className='confetti';c.textContent=pick(['\ud83c\udf34','\ud83c\udf89','\u2b50','\ud83d\udc1a','\u2600\ufe0f']);
+    c.style.left=Math.random()*100+'vw';c.style.setProperty('--dx',(Math.random()*160-80)+'px');
+    c.style.animationDuration=(2.5+Math.random()*2.5)+'s';c.style.animationDelay=(Math.random()*1.2)+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),7500);
+  }
+}
+
+renderStart();
+})();
+</script>
+</body>
+</html>
