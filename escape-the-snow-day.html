@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape the Snow Day</title>
+<style>
+:root{
+  --ink:#12233d; --ink2:#4a5d77; --bg1:#0d2240; --bg2:#2a5784; --card:#ffffff; --ice:#eaf4fd; --line:#c9dcef;
+  --accent:#2f80ed; --good:#1b9a57; --bad:#d4443c; --warn:#e29a0c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,var(--bg1),var(--bg2) 70%,#7aa2c8);background-attachment:fixed;min-height:100vh;
+}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.flake{position:absolute;top:-30px;color:#fff;opacity:.75;animation:fall linear infinite;user-select:none}
+@keyframes fall{to{transform:translate(50px,110vh)}}
+main{position:relative;z-index:1;max-width:780px;margin:0 auto;padding:18px 14px 40px}
+.card{background:var(--card);border-radius:20px;padding:22px 22px 26px;box-shadow:0 12px 40px rgba(5,20,45,.35);border-top:8px solid var(--accent)}
+h1{font-size:2.3rem;margin:.1em 0 .2em;line-height:1.1}
+h2{font-size:1.7rem;margin:.2em 0}
+.lead{font-size:1.15rem;line-height:1.55;color:var(--ink2)}
+.center{text-align:center}
+.big{font-size:3rem;text-align:center}
+.btn{font:inherit;font-weight:700;font-size:1.1rem;border:0;border-radius:12px;padding:12px 22px;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.ghost{background:var(--ice);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.btn.wide{width:100%;font-size:1.25rem;padding:15px}
+.btn.good{background:var(--good)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.hchip{background:var(--ice);border-radius:999px;padding:6px 14px;font-size:.95rem;border:1px solid var(--line)}
+.hchip.low{background:#fff1d6;border-color:#f0c36a}
+.hchip.over{background:#fde4e2;border-color:#eba39e;color:#8f2a24}
+.hbtn{margin-left:auto;font:inherit;background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;color:var(--ink2)}
+.roomhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.remoji{font-size:2.4rem}
+.rname{font-weight:800;font-size:1.25rem}
+.rskill{color:var(--ink2);font-size:.92rem}
+.pips{margin-left:auto;display:flex;gap:6px}
+.pip{width:16px;height:16px;border-radius:50%;border:3px solid var(--accent);background:#fff}
+.pip.on{background:var(--good);border-color:var(--good)}
+.q{background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:18px 20px;font-size:1.4rem;line-height:1.65;margin:8px 0 16px}
+.q b{white-space:nowrap}
+.ansrow{display:flex;gap:10px;flex-wrap:wrap}
+.inwrap{flex:1 1 220px;display:flex;align-items:center;gap:8px;border:3px solid var(--line);border-radius:12px;padding:4px 12px;background:#fff}
+.inwrap:focus-within{border-color:var(--accent)}
+.inwrap input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:1.5rem;padding:8px 2px;color:var(--ink);background:transparent}
+.aff{font-size:1.3rem;color:var(--ink2);font-weight:700}
+.fb{min-height:1.6em;margin:12px 2px 4px;font-weight:700;font-size:1.1rem}
+.fb.good{color:var(--good)} .fb.bad{color:var(--bad)} .fb.warn{color:#9a6700}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.row2{display:flex;gap:10px;margin-top:6px}
+.hintbox,.solbox{border-radius:12px;padding:12px 16px;margin-top:12px;line-height:1.55;font-size:1.05rem}
+.hintbox{background:#fff8e1;border:1px solid #f0d98a}
+.solbox{background:#eef8f1;border:1px solid #a8d9b9}
+.hintbox small{color:var(--ink2)}
+.tbl{border-collapse:collapse;margin:10px 0;font-size:1.1rem}
+.tbl th,.tbl td{border:2px solid var(--line);padding:6px 14px;text-align:center;background:#fff}
+.tbl th{background:#dcebf8;text-align:left}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .18em;font-size:.9em;line-height:1.15}
+.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 .25em}
+.frac>span:last-child{padding:0 .25em}
+.mixed{display:inline-flex;align-items:center}
+.tips{background:var(--ice);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;line-height:1.7}
+.field{display:block;font-weight:700;margin:12px 0}
+.field input[type=text]{display:block;width:100%;margin-top:6px;font:inherit;font-size:1.2rem;padding:10px 12px;border:3px solid var(--line);border-radius:12px}
+.check{display:flex;gap:10px;align-items:center;margin:10px 0 18px;font-size:1.05rem}
+.check input{width:20px;height:20px}
+details.teacher{margin-top:18px;color:var(--ink2);line-height:1.6}
+details.teacher summary{cursor:pointer;font-weight:700}
+.roomemoji{font-size:4.5rem;text-align:center}
+.kicker{text-align:center;color:var(--ink2);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:.85rem}
+.intro h2,.keyscreen h2{text-align:center}
+.story{font-size:1.2rem;line-height:1.6;text-align:center;color:var(--ink2);max-width:560px;margin:10px auto}
+.skill{display:table;margin:8px auto 22px;background:var(--ice);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:700}
+.intro .btn,.keyscreen .btn{display:block;margin:0 auto}
+.keybig{font-size:5rem;text-align:center;animation:pop .6s}
+@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1)}}
+.keyrow{display:flex;justify-content:center;gap:8px;margin:14px 0 22px;font-size:1.7rem;flex-wrap:wrap}
+.keyrow span{opacity:.25;filter:grayscale(1)} .keyrow span.on{opacity:1;filter:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:1.7rem}
+.stat span{color:var(--ink2);font-size:.9rem}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0}
+.bar .lbl{width:150px;font-weight:700}
+.bar .track{flex:1;height:18px;background:#e4edf6;border-radius:999px;overflow:hidden}
+.bar .fill{height:100%;border-radius:999px}
+.bar .pct{width:110px;text-align:right;font-size:.95rem;color:var(--ink2)}
+.code{font:700 1.6rem ui-monospace,Menlo,Consolas,monospace;background:#12233d;color:#bff0ff;padding:12px 18px;border-radius:12px;display:table;margin:10px auto;letter-spacing:.08em}
+.mistakes{padding-left:0;list-style:none}
+.mistakes li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fcfeff}
+.mistakes .small{font-size:.98rem;color:var(--ink2);margin-top:6px;line-height:1.55}
+.tag{display:inline-block;font-size:.78rem;font-weight:700;background:var(--ice);border:1px solid var(--line);padding:2px 10px;border-radius:999px;margin-bottom:6px}
+.overlay{position:fixed;inset:0;background:rgba(10,25,50,.92);z-index:50;display:grid;place-items:center}
+.pbox{background:#fff;border-radius:20px;padding:30px 40px;text-align:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#12233d;color:#fff;padding:12px 20px;border-radius:12px;z-index:60;max-width:90vw;text-align:center}
+.confetti{position:fixed;top:-20px;font-size:1.6rem;z-index:40;pointer-events:none;animation:cf linear forwards}
+@keyframes cf{to{transform:translate(var(--dx),105vh) rotate(540deg)}}
+@media (max-width:520px){.card{padding:16px}.q{font-size:1.2rem}h1{font-size:1.9rem}.bar .lbl{width:110px}.bar .pct{width:80px}}
+@media (prefers-reduced-motion:reduce){#snow{display:none}.keybig,.shake{animation:none}}
+@media print{#snow,.hbtn,.btn{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+<main id="app"><noscript>This game needs JavaScript turned on.</noscript></main>
+
+<script>
+(()=>{
+'use strict';
+
+// ===GENS-START
+/* ---------- helpers ---------- */
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[ri(0,a.length-1)];
+const coin=()=>Math.random()<.5;
+const sgn=()=>coin()?1:-1;
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const M=n=>n<0?'\u2212'+Math.abs(n):String(n);            // number with a real minus sign
+const P=n=>n<0?`(\u2212${Math.abs(n)})`:String(n);         // negative numbers get parentheses
+const usd=x=>'$'+x.toFixed(2);
+const tenth=t=>M(t/10);
+const tenthP=t=>P(t/10);
+const dec2=c=>M(c/100);       // cents -> decimal text
+const dec2P=c=>P(c/100);
+function simp(n,d){if(d<0){n=-n;d=-d}const g=gcd(n,d)||1;return[n/g,d/g]}
+const fh=(n,d)=>`<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+function rawFr(n,d){if(d<0){n=-n;d=-d}return(n<0?'\u2212':'')+fh(Math.abs(n),d)}
+function fr(n,d){[n,d]=simp(n,d);if(d===1)return M(n);return rawFr(n,d)}
+function frP(n,d){const[a]=simp(n,d);const s=fr(n,d);return a<0?`(${s})`:s}
+function st(n,d){if(d<0){n=-n;d=-d}const[a,b]=simp(n,d);return(a===n&&b===d)?'':rawFr(n,d)+' = '}   // shows the unsimplified step only if it differs
+const mixH=(w,a,b)=>`<span class="mixed">${w}${fh(a,b)}</span>`;
+function mixAns(n,d){[n,d]=simp(n,d);if(d===1||Math.abs(n)<d)return fr(n,d);const a=Math.abs(n),w=Math.floor(a/d),r=a%d;return(n<0?'\u2212':'')+(r?`<span class="mixed">${w}${fh(r,d)}</span>`:w)}
+function nonTerm(n,d){[n,d]=simp(n,d);while(d%2===0)d/=2;while(d%5===0)d/=5;return d!==1}
+function fa(n,d){                                           // answer object for a fraction result
+  [n,d]=simp(n,d);const imp=d!==1&&Math.abs(n)>d,nt=nonTerm(n,d);
+  let h=fr(n,d);
+  if(imp)h+=` &nbsp;or&nbsp; ${mixAns(n,d)}`;
+  if(d!==1&&!nt)h+=` &nbsp;or&nbsp; ${M(+(n/d).toFixed(4))}`;
+  return{ans:n/d,tol:nt?0.006:1e-6,ansHTML:h};
+}
+function prob(topic,html,ans,o){
+  return Object.assign({topic,html,ans,tol:1e-6,ansHTML:M(+ans.toFixed(4)),hint:'',sol:'',pre:'',post:''},o);
+}
+
+/* ---------- answer reader ---------- */
+function parse(s){
+  s=String(s).replace(/[\u2212\u2013\u2014]/g,'-').replace(/[$,%]/g,'').trim();
+  s=s.replace(/\s*[a-zA-Z\u00b0][a-zA-Z\u00b0.\s]*$/,'').trim().replace(/^-\s+/,'-');
+  let m;
+  if((m=s.match(/^(-?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/))){const d=+m[4];return d?(m[1]?-1:1)*(+m[2]+ +m[3]/d):NaN}
+  if((m=s.match(/^(-?\d+)\s*\/\s*(-?\d+)$/))){return +m[2]?+m[1]/+m[2]:NaN}
+  if(/^-?(\d+\.?\d*|\.\d+)$/.test(s))return parseFloat(s);
+  return NaN;
+}
+
+/* ---------- ROOM 1: integers + and - ---------- */
+function g1a(){
+  let a,b;do{a=ri(-25,25);b=ri(-25,25)}while(!a||!b||(a>0&&b>0));
+  const op=pick(['+','\u2212']),ans=op==='+'?a+b:a-b;
+  return prob('Integers',`Evaluate: <b>${M(a)} ${op} ${P(b)}</b>`,ans,{
+    hint:op==='+'?'Different signs? Subtract the absolute values and keep the sign of the number that is farther from zero. Same signs? Add and keep the sign.'
+      :'Subtracting a number is the same as adding its opposite. Rewrite it as an addition problem, then think about a number line.',
+    sol:op==='+'?`${M(a)} + ${P(b)} = <b>${M(ans)}</b>`:`${M(a)} \u2212 ${P(b)} = ${M(a)} + ${P(-b)} = <b>${M(ans)}</b>`});
+}
+function g1b(){
+  const town=pick(['Little Rock','Fayetteville','Conway','Jonesboro','Fort Smith','Hot Springs']);
+  const s=ri(-12,6),u=ri(8,20),d=ri(12,30),ans=s+u-d;
+  return prob('Integers',`In ${town}, the temperature at 6 a.m. was <b>${M(s)}\u00b0F</b>. By noon it rose <b>${u}\u00b0</b>, then it fell <b>${d}\u00b0</b> by midnight. What was the temperature at midnight?`,ans,{
+    post:'\u00b0F',hint:'A rise is positive and a fall is negative. Start with the 6 a.m. temperature, then add each change in order.',
+    sol:`${M(s)} + ${u} \u2212 ${d} = ${M(s+u)} \u2212 ${d} = <b>${M(ans)}\u00b0F</b>`});
+}
+function g1c(){
+  const a=ri(5,25),b=ri(5,30),c=ri(3,25),ans=a-b+c;
+  return prob('Integers',`Evaluate: <b>${a} + (\u2212${b}) \u2212 (\u2212${c})</b>`,ans,{
+    hint:'Adding a negative is the same as subtracting. Subtracting a negative is the same as adding. Rewrite, then work left to right.',
+    sol:`${a} + (\u2212${b}) \u2212 (\u2212${c}) = ${a} \u2212 ${b} + ${c} = ${M(a-b)} + ${c} = <b>${M(ans)}</b>`});
+}
+
+/* ---------- ROOM 2: integers x and / ---------- */
+function g2a(){
+  let a,b;do{a=ri(3,15)*sgn();b=ri(3,12)*sgn()}while(a>0&&b>0);
+  const ans=a*b;
+  return prob('Integers',`Evaluate: <b>${P(a)} \u00d7 ${P(b)}</b>`,ans,{
+    hint:'Same signs make a positive product. Different signs make a negative product. Multiply the absolute values.',
+    sol:`${a<0&&b<0?'Two negatives \u2192 positive':'Different signs \u2192 negative'}: ${Math.abs(a)} \u00d7 ${Math.abs(b)} = ${Math.abs(ans)}, so <b>${M(ans)}</b>`});
+}
+function g2b(){
+  let d,q,n;do{d=ri(2,12)*sgn();q=ri(3,15)*sgn();n=d*q}while(d>0&&n>0);
+  return prob('Integers',`Evaluate: <b>${M(n)} \u00f7 ${P(d)}</b>`,q,{
+    hint:'Division follows the same sign rules as multiplication. Same signs give a positive quotient; different signs give a negative.',
+    sol:`${Math.abs(n)} \u00f7 ${Math.abs(d)} = ${Math.abs(q)}, and the signs ${(n<0)===(d<0)?'match, so it is positive':'differ, so it is negative'}: <b>${M(q)}</b>`});
+}
+function g2c(){
+  const a=ri(3,12),t=ri(3,9);
+  const T=[
+    [`A football team lost <b>${a} yards</b> on each of <b>${t} plays</b> in a row. What integer shows the total change in yards?`,-a*t,false],
+    [`A scuba diver descends <b>${a} feet</b> every minute for <b>${t} minutes</b>. What integer shows her change in elevation (in feet)?`,-a*t,false],
+    [`A video game takes away <b>${a} points</b> for each wrong answer. Kiki had <b>${t}</b> wrong answers. What integer shows the change in her score?`,-a*t,false],
+    [`The temperature dropped a total of <b>${a*t}\u00b0F</b> over <b>${t} equal hours</b>. What integer shows the change in temperature <b>per hour</b>?`,-a,true]
+  ];
+  const [html,ans,div]=pick(T);
+  return prob('Integers',html,ans,{
+    hint:'A loss, drop, or descent is negative. Decide whether to multiply (equal groups) or divide (splitting up evenly).',
+    sol:div?`\u2212${a*t} \u00f7 ${t} = <b>${M(ans)}</b>`:`(\u2212${a}) \u00d7 ${t} = <b>${M(ans)}</b>`});
+}
+
+/* ---------- ROOM 3: percent of a number ---------- */
+function g3a(){
+  const p=ri(1,19)*5,W=20*ri(2,25),ans=p*W/100;
+  const [what,which,unit]=pick([['lunches','were pizza','pizza lunches'],['students','ride the bus','bus riders'],['cups of hot cocoa','had marshmallows','cups with marshmallows']]);
+  return prob('Percents',`The cafeteria served <b>${W}</b> ${what} today. <b>${p}%</b> of them ${which}. How many ${unit} is that?`,ans,{
+    hint:`Change ${p}% to a decimal (${p/100}) and multiply by ${W}.`,
+    sol:`${p}% of ${W} = ${p/100} \u00d7 ${W} = <b>${ans}</b>`});
+}
+function g3b(){
+  const p=ri(1,19)*5,W=20*ri(1,12),part=p*W/100;
+  return prob('Percents',`Out of <b>${W}</b> students in the lunch line, <b>${part}</b> chose a salad. What percent of the students chose a salad?`,p,{
+    post:'%',hint:'Part \u00f7 whole gives a decimal. Multiply by 100 to change it to a percent.',
+    sol:`${part} \u00f7 ${W} = ${p/100}, which is <b>${p}%</b>`});
+}
+function g3c(){
+  const W=10*ri(2,40),p=10*ri(1,9),part=p*W/100;
+  return prob('Percents',`The student council collected <b>${part}</b> coats. That is <b>${p}%</b> of their goal. What is the goal?`,W,{
+    hint:`${p}% of the goal is ${part}. Write the equation ${p/100} \u00d7 goal = ${part} and solve.`,
+    sol:`${p/100} \u00d7 goal = ${part}, so goal = ${part} \u00f7 ${p/100} = <b>${W}</b>`});
+}
+
+/* ---------- ROOM 4: proportions I ---------- */
+function g4a(){
+  let a,b,c,x;
+  do{
+    a=ri(2,9);
+    if(coin()){b=ri(2,8);const w=ri(2,9);c=b*w;x=a*w}
+    else{b=pick([2,4,5,8]);c=ri(5,40);x=a*c/b}
+  }while(a===b||c===b);
+  const C=pick([
+    [`Jada reads <b>${a} pages</b> in <b>${b} minutes</b>. At this rate, how many pages can she read in <b>${c} minutes</b>?`,'pages'],
+    [`A snowblower clears <b>${a} driveways</b> in <b>${b} hours</b>. At this rate, how many driveways can it clear in <b>${c} hours</b>?`,'driveways'],
+    [`A recipe uses <b>${a} cups</b> of flour for every <b>${b} batches</b> of cookies. How many cups of flour are needed for <b>${c} batches</b>?`,'cups'],
+    [`A bakery sells <b>${a} muffins</b> for every <b>${b} customers</b>. At this rate, how many muffins will it sell to <b>${c} customers</b>?`,'muffins']
+  ]);
+  return prob('Proportions',C[0],x,{
+    hint:`Set up a proportion with matching units: ${a}/${b} = x/${c}. Cross multiply, then divide.`,
+    sol:`${fh(a,b)} = ${fh('x',c)}. So x = ${a} \u00d7 ${c} \u00f7 ${b} = <b>${M(+x.toFixed(4))}</b>`});
+}
+function g4b(){
+  if(coin()){
+    const n=ri(3,9),u=ri(7,99)*5,tot=n*u;
+    const item=pick(['hot cocoa packets','pencils','granola bars','glue sticks']);
+    return prob('Proportions',`A pack of <b>${n}</b> ${item} costs <b>${usd(tot/100)}</b>. What is the cost of <b>one</b>? (Give the unit price in dollars.)`,u/100,{
+      pre:'$',ansHTML:usd(u/100),hint:'Unit rate = total cost \u00f7 number of items.',
+      sol:`${usd(tot/100)} \u00f7 ${n} = <b>${usd(u/100)}</b> each`});
+  }
+  const s=ri(30,65),t=ri(2,6),d=s*t;
+  return prob('Proportions',`A bus travels <b>${d} miles</b> in <b>${t} hours</b> at a constant speed. How many miles per hour is that?`,s,{
+    post:'mph',hint:'Unit rate = distance \u00f7 time.',sol:`${d} \u00f7 ${t} = <b>${s} miles per hour</b>`});
+}
+function g4c(){
+  const k=pick([1.5,2.5,3.5,4.5,2,3,4,5,6,7,0.75,1.25,2.25]);
+  const x1=ri(2,4),x2=x1+ri(2,4),x3=x2+ri(2,4);
+  const [lx,ly]=pick([['Hours worked','Pay ($)'],['Lift tickets','Total cost ($)'],['Pounds of apples','Cost ($)'],['Gallons of gas','Cost ($)']]);
+  const y=x=>+(k*x).toFixed(2);
+  const tbl=`<table class="tbl"><tr><th>${lx}</th><td>${x1}</td><td>${x2}</td><td>${x3}</td></tr><tr><th>${ly}</th><td>${y(x1)}</td><td>${y(x2)}</td><td>${y(x3)}</td></tr></table>`;
+  return prob('Proportions',`This table shows a proportional relationship.${tbl}What is the <b>constant of proportionality</b> <b>k</b> in <b>y = kx</b>? (That is the unit rate, y \u00f7 x.)`,k,{
+    hint:'Pick any column and divide y by x. The other columns should give the same answer.',
+    sol:`${y(x1)} \u00f7 ${x1} = <b>${k}</b>. Check another column: ${y(x2)} \u00f7 ${x2} = ${k}`});
+}
+
+/* ---------- ROOM 5: rational numbers + and - ---------- */
+function g5a(){
+  const ds=[2,3,4,5,6,8,10,12];
+  for(;;){
+    const b=pick(ds),d=pick(ds);if(b===d)continue;
+    const n1=ri(1,b-1),n2=ri(1,d-1);if(gcd(n1,b)!==1||gcd(n2,d)!==1)continue;
+    const op=pick(['+','\u2212']);let s1=sgn(),s2=sgn();if(op==='+'&&s1>0&&s2>0)s2=-1;
+    const N1=s1*n1,N2=s2*n2,tn=N1*d+(op==='+'?1:-1)*N2*b,td=b*d;if(tn===0)continue;
+    const l=lcm(b,d),a1=N1*l/b,a2=N2*l/d,t2=a1+(op==='+'?a2:-a2),A=fa(tn,td);
+    return prob('Rational numbers',`Evaluate: <b>${fr(N1,b)} ${op} ${frP(N2,d)}</b>`,tn/td,Object.assign(A,{
+      hint:'Find a common denominator, rewrite both fractions, then add or subtract the numerators. Subtracting a negative means adding.',
+      sol:`Common denominator ${l}: ${rawFr(a1,l)} ${op} ${a2<0?'('+rawFr(a2,l)+')':rawFr(a2,l)} = ${st(t2,l)}<b>${A.ansHTML}</b>`}));
+  }
+}
+function g5b(){
+  for(;;){
+    let A=ri(105,2999),B=ri(105,2999);
+    if(coin())A-=A%10;if(coin())B-=B%10;
+    A=(A||110)*sgn();B=(B||110)*sgn();
+    const op=pick(['+','\u2212']);
+    if(A>0&&B>0)continue;
+    const res=op==='+'?A+B:A-B;if(res===0)continue;
+    return prob('Rational numbers',`Evaluate: <b>${dec2(A)} ${op} ${dec2P(B)}</b>`,res/100,{
+      hint:'Use your calculator, and be careful with the signs. Subtracting a negative decimal is the same as adding a positive one.',
+      sol:`${dec2(A)} ${op} ${dec2P(B)} = <b>${dec2(res)}</b>`});
+  }
+}
+function g5c(){
+  const ds=[2,3,4,6,8];
+  for(;;){
+    const b=pick(ds),d=pick(ds),a=ri(1,b-1),c=ri(1,d-1);
+    if(b===d||gcd(a,b)!==1||gcd(c,d)!==1)continue;
+    const add=coin(),w1=ri(5,9),w2=ri(1,3),n1=w1*b+a,n2=w2*d+c;
+    const tn=n1*d+(add?1:-1)*n2*b,td=b*d,A=fa(tn,td),op=add?'+':'\u2212';
+    const m1=mixH(w1,a,b),m2=mixH(w2,c,d);
+    const html=add?`Tia ran ${m1} miles on Saturday and ${m2} miles on Sunday. How many miles did she run in all?`
+      :`A ribbon is ${m1} yards long. Dani cuts off ${m2} yards for a bow. How many yards of ribbon are left?`;
+    return prob('Rational numbers',html,tn/td,Object.assign(A,{
+      hint:'Change each mixed number to an improper fraction (or work with the whole numbers and fractions separately). Use a common denominator. Mixed numbers like 3 1/2 are fine to type.',
+      sol:`${rawFr(n1,b)} ${op} ${rawFr(n2,d)} = ${rawFr(n1*d,td)} ${op} ${rawFr(n2*b,td)} = ${st(tn,td)}<b>${A.ansHTML}</b>`}));
+  }
+}
+
+/* ---------- ROOM 6: rational numbers x and / ---------- */
+function g6a(){
+  for(;;){
+    const b=ri(2,9),d=ri(2,9),n1=ri(1,b-1),n2=ri(1,d-1);
+    if(gcd(n1,b)!==1||gcd(n2,d)!==1)continue;
+    let s1=sgn(),s2=sgn();if(s1>0&&s2>0)s1=-1;
+    const N1=s1*n1,N2=s2*n2,tn=N1*N2,td=b*d,A=fa(tn,td);
+    return prob('Rational numbers',`Evaluate: <b>${fr(N1,b)} \u00d7 ${frP(N2,d)}</b>`,tn/td,Object.assign(A,{
+      hint:'Decide the sign first. Then multiply numerators, multiply denominators, and simplify.',
+      sol:`${s1*s2<0?'Different signs \u2192 negative.':'Same signs \u2192 positive.'} Multiply across: ${st(tn,td)}<b>${A.ansHTML}</b>`}));
+  }
+}
+function g6b(){
+  for(;;){
+    const b=ri(2,9),d=ri(2,9),n1=ri(1,b-1),n2=ri(1,d-1);
+    if(gcd(n1,b)!==1||gcd(n2,d)!==1)continue;
+    let s1=sgn(),s2=sgn();if(s1>0&&s2>0)s2=-1;
+    const N1=s1*n1,N2=s2*n2,tn=N1*d,td=b*N2,A=fa(tn,td);
+    return prob('Rational numbers',`Evaluate: <b>${fr(N1,b)} \u00f7 ${frP(N2,d)}</b>`,tn/td,Object.assign(A,{
+      hint:'Keep, Change, Flip: keep the first fraction, change \u00f7 to \u00d7, and flip the second fraction to its reciprocal. Then multiply.',
+      sol:`${fr(N1,b)} \u00d7 ${frP(d,N2)} = ${st(tn,td)}<b>${A.ansHTML}</b>`}));
+  }
+}
+function g6c(){
+  if(coin()){
+    let A,B;do{A=ri(12,95)*sgn();B=ri(12,95)*sgn()}while(A>0&&B>0);
+    const ans=A*B/100;
+    return prob('Rational numbers',`Evaluate: <b>${tenth(A)} \u00d7 ${tenthP(B)}</b>`,ans,{
+      hint:'Use your calculator. Same signs give a positive product; different signs give a negative.',
+      sol:`${tenth(A)} \u00d7 ${tenthP(B)} = <b>${M(ans)}</b>`});
+  }
+  let dv=ri(2,12)*sgn();const q=ri(3,40)*sgn();if(dv>0&&q>0)dv=-dv;
+  return prob('Rational numbers',`Evaluate: <b>${tenth(dv*q)} \u00f7 ${tenthP(dv)}</b>`,q,{
+    hint:'You can multiply both numbers by 10 to make the division easier. Then watch the signs.',
+    sol:`Multiply both by 10: ${M(dv*q)} \u00f7 ${P(dv)} = <b>${M(q)}</b>`});
+}
+
+/* ---------- ROOM 7: percent applications ---------- */
+function g7a(){
+  const P0=10*ri(3,18),d=pick([10,15,20,25,30,40,50,60]),c=P0*(100-d);
+  return prob('Percents',`A snow jacket costs <b>$${P0}</b>. This week it is <b>${d}% off</b>. What is the sale price?`,c/100,{
+    pre:'$',ansHTML:usd(c/100),
+    hint:`Two ways: find ${d}% of $${P0} and subtract it, or find ${100-d}% of $${P0} directly.`,
+    sol:`${100-d}% of ${P0} = ${(100-d)/100} \u00d7 ${P0} = <b>${usd(c/100)}</b>`});
+}
+function g7b(){
+  const P0=10*ri(2,16),r=pick([6.5,7,7.5,8,8.5,9,9.5]),c=Math.round(P0*(100+r)),tax=P0*r/100;
+  return prob('Percents',`Marcus buys snow boots for <b>$${P0}</b>. The sales tax is <b>${r}%</b>. What is the total cost, including tax?`,c/100,{
+    pre:'$',ansHTML:usd(c/100),
+    hint:`Find the tax (${r}% of $${P0}) and add it to the price. Or multiply by ${(100+r)/100}.`,
+    sol:`Tax = ${r/100} \u00d7 ${P0} = ${usd(tax)}. Total = ${P0} + ${tax.toFixed(2)} = <b>${usd(c/100)}</b>`});
+}
+function g7c(){
+  const o=20*ri(1,10),p=pick([10,20,25,30,40,50,60,75,80]),inc=coin(),n=o*(inc?100+p:100-p)/100;
+  const C=pick([['students in the ski club','The number of'],['snow shovels in the store','The number of']]);
+  const html=`${C[1]} ${C[0]} went from <b>${o}</b> to <b>${n}</b>. What is the percent ${inc?'increase':'decrease'}?`;
+  return prob('Percents',html,p,{
+    post:'%',hint:'Percent change = (amount of change \u00f7 original amount) \u00d7 100. The original is the starting number.',
+    sol:`Change = ${Math.abs(n-o)}. ${Math.abs(n-o)} \u00f7 ${o} = ${p/100}, so <b>${p}%</b>`});
+}
+
+/* ---------- ROOM 8: proportions II ---------- */
+function g8a(){
+  const b=pick([3,4,5,6,8,10,12]),L=ri(5,40)/2,ans=b*L;
+  return prob('Proportions',`A scale drawing of the stage uses <b>1 inch = ${b} feet</b>. On the drawing, the stage is <b>${L} inches</b> long. How long is the real stage?`,ans,{
+    post:'feet',hint:'Each inch on the drawing stands for the same number of real feet. Multiply.',
+    sol:`${L} \u00d7 ${b} = <b>${M(ans)} feet</b>`});
+}
+function g8b(){
+  const u=ri(20,100)*25,n1=ri(2,6),n2=n1+ri(2,6),c1=u*n1;
+  return prob('Proportions',`Renting a sled costs <b>${usd(c1/100)}</b> for <b>${n1} days</b>. The cost is proportional to the number of days. How much would it cost to rent the sled for <b>${n2} days</b>?`,u*n2/100,{
+    pre:'$',ansHTML:usd(u*n2/100),hint:'Find the cost for 1 day first (the unit rate), then multiply by the new number of days.',
+    sol:`${usd(c1/100)} \u00f7 ${n1} = ${usd(u/100)} per day. ${usd(u/100)} \u00d7 ${n2} = <b>${usd(u*n2/100)}</b>`});
+}
+function g8c(){
+  const [a,b]=pick([[1,2],[3,4],[2,3],[1,4],[3,8],[5,6],[1,3],[2,5],[3,5],[5,8]]),[c,d]=pick([[1,4],[1,3],[1,2],[1,6],[2,3],[3,4],[1,5]]);
+  const tn=a*d,td=b*c,A=fa(tn,td);
+  return prob('Proportions',`Jordan walks ${fh(a,b)} mile in ${fh(c,d)} hour. How many miles per hour is that?`,tn/td,Object.assign(A,{
+    post:'mph',hint:'Unit rate = distance \u00f7 time. Dividing by a fraction is the same as multiplying by its reciprocal.',
+    sol:`${fh(a,b)} \u00f7 ${fh(c,d)} = ${fh(a,b)} \u00d7 ${fh(d,c)} = ${st(tn,td)}<b>${A.ansHTML}</b>`}));
+}
+
+/* ---------- ROOM 9: the final door (mixed) ---------- */
+function g9a(){
+  let a,b,c;do{a=ri(2,9)*sgn();b=ri(2,9);c=-ri(2,9)}while(b+c===0);
+  const q=ri(2,6)*sgn(),z=ri(2,9)*sgn(),w=q*z,ans=a*(b+c)-z;
+  return prob('Integers',`Evaluate: <b>${M(a)} \u00d7 (${b} + ${P(c)}) \u2212 ${P(w)} \u00f7 ${P(q)}</b>`,ans,{
+    hint:'Order of operations: parentheses first, then multiply and divide left to right, then subtract.',
+    sol:`${b} + ${P(c)} = ${M(b+c)}. Then ${M(a)} \u00d7 ${M(b+c)} = ${M(a*(b+c))} and ${P(w)} \u00f7 ${P(q)} = ${M(z)}. Finally ${M(a*(b+c))} \u2212 ${P(z)} = <b>${M(ans)}</b>`});
+}
+function g9b(){
+  const P0=20*ri(2,12),tip=coin(),r=tip?pick([15,18,20,25]):pick([20,25,30,40,50,60]),c=P0*(100+r);
+  const html=tip?`The dinner bill is <b>$${P0}</b> before tip. Dani leaves a <b>${r}% tip</b>. What is the total amount she pays?`
+    :`A store buys a snowboard for <b>$${P0}</b> and marks the price up by <b>${r}%</b>. What is the selling price?`;
+  return prob('Percents',html,c/100,{
+    pre:'$',ansHTML:usd(c/100),
+    hint:`${tip?'Tip':'Markup'} = ${r}% of $${P0}. Add it to $${P0}, or multiply by ${(100+r)/100}.`,
+    sol:`${(100+r)/100} \u00d7 ${P0} = <b>${usd(c/100)}</b>`});
+}
+function g9c(){
+  const a=pick([2,4,5]),b=pick([10,15,20,25,30,40]),c=ri(3,15)/2,ans=b*c/a;
+  return prob('Proportions',`On a map, <b>${a} inches</b> represents <b>${b} miles</b>. Two towns are <b>${c} inches</b> apart on the map. What is the actual distance between the towns?`,ans,{
+    post:'miles',hint:`Set up ${a} inches / ${b} miles = ${c} inches / x miles, then solve.`,
+    sol:`${fh(a,b)} = ${fh(c,'x')}. So x = ${b} \u00d7 ${c} \u00f7 ${a} = <b>${M(ans)} miles</b>`});
+}
+function g9d(){
+  const d=pick([2,4,5]),n=ri(1,d-1),k=ri(1,9);let yt=ri(-30,30);if(!yt)yt=15;
+  const xT=d*k,ans=(-n*k+yt)/10;
+  return prob('Rational numbers',`Evaluate: <b>${frP(-n,d)} \u00d7 ${xT/10} + ${tenthP(yt)}</b>`,ans,{
+    hint:'Multiply first, then add. You can change the fraction to a decimal if you like.',
+    sol:`${fr(-n,d)} \u00d7 ${xT/10} = ${M(-n*k/10)}. Then ${M(-n*k/10)} + ${P(yt/10)} = <b>${M(ans)}</b>`});
+}
+
+/* ---------- rooms ---------- */
+const ROOMS=[
+  {name:'The Locker Hall',emoji:'\ud83d\udd12',skill:'Adding & subtracting integers',color:'#2f80ed',gens:[g1a,g1b,g1c],
+   story:'The blizzard froze every locker door shut, and the hallway is blocked. The combination dials only budge for integer addition and subtraction.'},
+  {name:'The Boiler Room',emoji:'\ud83d\udd25',skill:'Multiplying & dividing integers',color:'#e0642b',gens:[g2a,g2b,g2c],
+   story:'The boiler is down and the door magnets lost power. Reset the dials with integer multiplication and division to get the heat (and the doors) working.'},
+  {name:'The Cafeteria',emoji:'\ud83c\udf55',skill:'Finding percents of numbers',color:'#c9382f',gens:[g3a,g3b,g3c],
+   story:'The lunch crew locked up the pantry before they left. Its keypad only accepts the answers to percent questions.'},
+  {name:'The Library',emoji:'\ud83d\udcda',skill:'Proportions & unit rates',color:'#7a4fd1',gens:[g4a,g4b,g4c],
+   story:'A key is sealed inside the librarian\u2019s cabinet, but the cabinet lock is a proportion puzzle. Find the unit rate to open it.'},
+  {name:'The Art Room',emoji:'\ud83c\udfa8',skill:'Adding & subtracting fractions and decimals',color:'#d6479a',gens:[g5a,g5b,g5c],
+   story:'The paint cabinet is locked, and the code is hiding in fraction and decimal sums and differences. Time to mix things up.'},
+  {name:'The Science Lab',emoji:'\ud83e\uddea',skill:'Multiplying & dividing rational numbers',color:'#12a39a',gens:[g6a,g6b,g6c],
+   story:'The lab\u2019s safety lock only opens for rational-number multiplication and division. Keep an eye on those signs!'},
+  {name:'The Gym',emoji:'\ud83c\udfc0',skill:'Percent applications: sales, tax, percent change',color:'#e08a0b',gens:[g7a,g7b,g7c],
+   story:'The equipment room is sealed tight. Its keypad runs on sale prices, sales tax, and percent change.'},
+  {name:'The Auditorium',emoji:'\ud83c\udfad',skill:'Proportional relationships & scale',color:'#3b6fa8',gens:[g8a,g8b,g8c],
+   story:'The stage crew left a scale-model lock on the curtain room. Use proportional reasoning to open it.'},
+  {name:'The Front Office',emoji:'\ud83d\udeaa',skill:'Everything you\u2019ve learned',color:'#1b9a57',gens:[g9a,g9b,g9c,g9d],
+   story:'You made it to the final door! All eight keys fit the lock, but the principal\u2019s keypad mixes every skill together. Four more answers and you\u2019re out.'}
+];
+// ===GENS-END
+
+/* ---------- game state ---------- */
+const LIMIT=25*60*1000,HINT_COST=30000,KEYS_NEEDED=8;
+const app=document.getElementById('app');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=ms=>{ms=Math.max(0,Math.round(ms/1000));return Math.floor(ms/60)+':'+String(ms%60).padStart(2,'0')};
+const S={name:'',timer:true};
+function reset(){
+  Object.assign(S,{screen:'start',roomIdx:0,slot:0,prob:null,attempts:0,hinted:false,mode:'answering',firstTry:true,curMistake:null,freshActive:false,
+    elapsed:0,penalty:0,last:Date.now(),running:false,paused:false,warned:false,results:[],mistakes:[],keys:0,hints:0,roomStart:0});
+}
+reset();
+
+function hud(pause){
+  return `<div class="hud"><div class="hchip" id="timerChip"><span id="clockLbl">\ud83d\ude8c Bus leaves in</span> <b id="clock">${fmtT(LIMIT)}</b></div>
+  <div class="hchip">\ud83d\udd11 <b>${S.keys}</b>/${KEYS_NEEDED}</div><div class="hchip">\ud83d\udca1 <b id="hc">${S.hints}</b></div>
+  ${pause?'<button class="hbtn" id="pauseBtn">\u23f8 Pause</button>':''}</div>`;
+}
+
+/* ---------- clock ---------- */
+function remaining(){return LIMIT-S.elapsed-S.penalty}
+function updateClock(){
+  const chip=$('#timerChip');if(!chip)return;
+  if(!S.timer){chip.style.display='none';return}
+  const rem=remaining(),c=$('#clock'),l=$('#clockLbl');
+  chip.classList.toggle('low',rem>0&&rem<5*60*1000);
+  chip.classList.toggle('over',rem<=0);
+  if(rem<=0){l.textContent='\ud83d\ude8c The bus left \u2014 keep going!';c.textContent='';}
+  else{l.textContent='\ud83d\ude8c Bus leaves in';c.textContent=fmtT(rem)}
+  if(rem<=0&&!S.warned){S.warned=true;toast('The bus pulled away! But the snow is still falling \u2014 keep solving and finish your escape.')}
+}
+function tick(){
+  const now=Date.now();
+  if(S.running&&!S.paused)S.elapsed+=now-S.last;
+  S.last=now;updateClock();
+}
+setInterval(tick,250);
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),5500)}
+
+/* ---------- screens ---------- */
+function renderStart(){
+  S.screen='start';S.running=false;
+  app.innerHTML=`<section class="card start">
+  <div class="big">\u2744\ufe0f\ud83c\udfeb\ud83d\ude8c</div>
+  <h1 class="center">Escape the Snow Day</h1>
+  <p class="lead">A blizzard is rolling in, the buses are about to leave, and the school doors just locked behind you! Solve the math locks in nine rooms, collect the keys, and escape before the bus pulls away.</p>
+  <div class="tips"><b>How to answer</b> (calculators are allowed!)<br>
+   \u2022 Type your answer in the box, then press <b>Enter</b>.<br>
+   \u2022 Negatives: <b>-5</b> &nbsp; Fractions: <b>3/4</b> &nbsp; Mixed numbers: <b>2 1/2</b> &nbsp; Decimals: <b>4.5</b><br>
+   \u2022 You don\u2019t need to type units, $ signs, or % signs.<br>
+   \u2022 Stuck? A hint helps, but it costs 30 seconds on the bus clock.</div>
+  <label class="field">Your name <input type="text" id="nm" maxlength="30" placeholder="First name" autocomplete="off" value="${esc(S.name)}"></label>
+  <label class="check"><input type="checkbox" id="tm" ${S.timer?'checked':''}> Race the bus clock (25 minutes)</label>
+  <button class="btn wide" id="startBtn">Start escaping \u25b6</button>
+  <details class="teacher"><summary>For teachers</summary>
+   <p>Nine rooms, 28 locks, about 15\u201320 minutes. Every problem is randomized, so no two plays are the same. Content:
+   adding/subtracting and multiplying/dividing integers; percent of a number, sales discount, tax, tip, markup, and percent change;
+   proportions, unit rates, constant of proportionality, and scale; and fraction and decimal operations with rational numbers.</p>
+   <p>Students get three tries per lock. After the third miss they see a worked solution and a fresh problem. Un-check the clock for a no-pressure version.
+   The final screen shows accuracy by topic, a list of missed problems with solutions, and a completion code students can show you.</p></details>
+  </section>`;
+  $('#startBtn').onclick=()=>{S.name=$('#nm').value.trim();S.timer=$('#tm').checked;reset();renderIntro()};
+}
+
+function renderIntro(){
+  const r=ROOMS[S.roomIdx];S.screen='intro';S.running=false;
+  app.innerHTML=`<section class="card intro" style="--accent:${r.color}">${hud(false)}
+  <div class="roomemoji">${r.emoji}</div>
+  <div class="kicker">Room ${S.roomIdx+1} of ${ROOMS.length}</div>
+  <h2>${r.name}</h2>
+  <p class="story">${r.story}</p>
+  <div class="skill">${r.skill}</div>
+  <button class="btn" id="enter">Enter the room \u25b6</button></section>`;
+  updateClock();
+  $('#enter').onclick=()=>{S.slot=0;S.roomStart=S.results.length;newSlot()};
+  $('#enter').focus();
+}
+
+function makeProb(g,prev){let p;for(let i=0;i<15;i++){p=g();if(!prev||p.html!==prev.html)break}return p}
+function newSlot(){
+  const r=ROOMS[S.roomIdx];
+  S.prob=makeProb(r.gens[S.slot]);S.attempts=0;S.hinted=false;S.mode='answering';S.firstTry=true;S.curMistake=null;S.freshActive=false;
+  renderProblem();
+}
+
+function renderProblem(){
+  const r=ROOMS[S.roomIdx],p=S.prob,n=r.gens.length;
+  S.screen='problem';S.running=true;S.last=Date.now();
+  const pips=Array.from({length:n},(_,i)=>`<span class="pip ${i<S.slot?'on':''}"></span>`).join('');
+  app.innerHTML=`<section class="card" style="--accent:${r.color}">${hud(true)}
+  <div class="roomhead"><div class="remoji">${r.emoji}</div>
+   <div><div class="rname">${r.name}</div><div class="rskill">Room ${S.roomIdx+1} of ${ROOMS.length} \u00b7 Lock ${S.slot+1} of ${n}</div></div>
+   <div class="pips" aria-label="Locks opened">${pips}</div></div>
+  <div class="q" id="q">${p.html}</div>
+  <div class="ansrow"><div class="inwrap">${p.pre?`<span class="aff">${p.pre}</span>`:''}
+   <input id="inp" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type your answer">
+   ${p.post?`<span class="aff">${p.post}</span>`:''}</div>
+   <button class="btn" id="go">Check \u2714</button></div>
+  <div class="fb" id="fb" role="status" aria-live="polite"></div>
+  <div class="row2"><button class="btn ghost" id="hintBtn">\ud83d\udca1 Hint${S.timer?' (\u221230 sec)':''}</button></div>
+  <div class="hintbox" id="hintbox" hidden></div><div class="solbox" id="solbox" hidden></div></section>`;
+  updateClock();
+  $('#go').onclick=onGo;
+  $('#inp').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();onGo()}});
+  $('#hintBtn').onclick=showHint;
+  $('#pauseBtn').onclick=togglePause;
+  setTimeout(()=>$('#inp')&&$('#inp').focus(),0);
+}
+
+function fb(msg,cls){const f=$('#fb');f.className='fb '+(cls||'');f.textContent=msg}
+function onGo(){
+  if(S.mode==='answering')check();
+  else if(S.mode==='correct')nextSlot();
+  else if(S.mode==='revealed')freshProblem();
+}
+function showHint(){
+  if(S.mode!=='answering')return;
+  const hb=$('#hintbox');hb.hidden=false;
+  hb.innerHTML=`\ud83d\udca1 ${S.prob.hint}${S.timer?' <small>(\u221230 seconds)</small>':''}`;
+  if(!S.hinted){S.hinted=true;S.hints++;if(S.timer)S.penalty+=HINT_COST;$('#hc').textContent=S.hints;updateClock()}
+  $('#inp').focus();
+}
+function check(){
+  const p=S.prob,raw=$('#inp').value;
+  if(!raw.trim()){fb('Type an answer first.','warn');return}
+  const v=parse(raw);
+  if(isNaN(v)){fb('I couldn\u2019t read that. Try a number like -12, 3/4, 2 1/2, or 4.5.','warn');return}
+  S.attempts++;
+  if(Math.abs(v-p.ans)<=p.tol){
+    S.mode='correct';
+    if(!S.results[S.roomStart+S.slot])S.results[S.roomStart+S.slot]={topic:p.topic,first:S.firstTry};
+    const last=S.slot===ROOMS[S.roomIdx].gens.length-1;
+    fb(pick(['\ud83d\udd13 Click! That lock is open.','\ud83d\udd13 Unlocked!','\ud83d\udd13 Nice \u2014 that\u2019s correct!']),'good');
+    document.querySelectorAll('.pip')[S.slot].classList.add('on');
+    $('#inp').disabled=true;$('#hintBtn').style.display='none';
+    const g=$('#go');g.textContent=last?(S.roomIdx===ROOMS.length-1?'Open the door \ud83d\udeaa':'Grab the key \ud83d\udd11'):'Next lock \u25b6';g.classList.add('good');g.focus();
+    return;
+  }
+  // wrong
+  S.firstTry=false;
+  if(!S.curMistake){S.curMistake={topic:p.topic,html:p.html,ansHTML:p.ansHTML,sol:p.sol,given:[raw.trim()]};S.mistakes.push(S.curMistake)}
+  else if(!S.freshActive)S.curMistake.given.push(raw.trim());
+  const w=$('.inwrap');w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');
+  if(S.attempts>=3){
+    S.mode='revealed';$('#inp').disabled=true;$('#hintBtn').style.display='none';
+    const sb=$('#solbox');sb.hidden=false;
+    sb.innerHTML=`<b>Here\u2019s how it works:</b><br>${p.sol}<br><br>The answer was ${p.ansHTML}. Let\u2019s try a fresh one with new numbers.`;
+    fb('That lock is stubborn. Study the solution, then try again.','bad');
+    const g=$('#go');g.textContent='Try a new one \u25b6';g.focus();
+    return;
+  }
+  let msg;
+  if(p.ans!==0&&Math.abs(v+p.ans)<=p.tol)msg='Close! Check your sign (positive or negative).';
+  else if(p.post==='%'&&Math.abs(v*100-p.ans)<=0.01)msg='That looks like a decimal. Write it as a percent (like 25, not 0.25).';
+  else msg=S.attempts===1?'Not quite. Check your work and try again.':'Still not it. Try the hint if you\u2019re stuck.';
+  fb(msg,'bad');
+  $('#inp').select();
+}
+function freshProblem(){
+  const g=ROOMS[S.roomIdx].gens[S.slot];
+  S.prob=makeProb(g,S.prob);S.attempts=0;S.hinted=false;S.mode='answering';S.freshActive=true;
+  renderProblem();
+}
+function nextSlot(){
+  const r=ROOMS[S.roomIdx];S.slot++;
+  if(S.slot>=r.gens.length){
+    if(S.roomIdx===ROOMS.length-1){renderEnd()}
+    else{S.keys++;renderKey()}
+  }else newSlot();
+}
+
+function renderKey(){
+  const r=ROOMS[S.roomIdx];S.running=false;S.screen='key';
+  const rs=S.results.slice(S.roomStart),c=rs.filter(x=>x.first).length;
+  const keyIcons=Array.from({length:KEYS_NEEDED},(_,i)=>`<span class="${i<S.keys?'on':''}">\ud83d\udd11</span>`).join('');
+  app.innerHTML=`<section class="card keyscreen" style="--accent:${r.color}">${hud(false)}
+  <div class="keybig">\ud83d\udd11</div>
+  <h2>Key ${S.keys} of ${KEYS_NEEDED} found!</h2>
+  <p class="story">${r.name} is unlocked. You got ${c} of ${rs.length} on the first try.</p>
+  <div class="keyrow" aria-label="Keys collected">${keyIcons}</div>
+  <button class="btn" id="nextRoom">${S.keys===KEYS_NEEDED?'To the final door \u25b6':'Next room \u25b6'}</button></section>`;
+  updateClock();
+  $('#nextRoom').onclick=()=>{S.roomIdx++;renderIntro()};
+  $('#nextRoom').focus();
+}
+
+function renderEnd(){
+  S.running=false;S.screen='end';
+  const total=S.results.length,first=S.results.filter(x=>x.first).length,pct=Math.round(100*first/total);
+  const topics=['Integers','Percents','Proportions','Rational numbers'];
+  const bars=topics.map(t=>{
+    const rs=S.results.filter(x=>x.topic===t),c=rs.filter(x=>x.first).length,pc=rs.length?Math.round(100*c/rs.length):0;
+    const col=pc>=80?'var(--good)':pc>=60?'var(--warn)':'var(--bad)';
+    return `<div class="bar"><span class="lbl">${t}</span><span class="track"><span class="fill" style="display:block;width:${pc}%;background:${col}"></span></span><span class="pct">${c}/${rs.length} first try</span></div>`;
+  }).join('');
+  const usedMs=S.elapsed+(S.timer?S.penalty:0),rem=LIMIT-S.elapsed-S.penalty;
+  const bus=!S.timer?'':rem>0?`You made the bus with ${fmtT(rem)} to spare!`:'The bus left without you, but the snow day was called anyway.';
+  const init=(S.name.split(/\s+/).filter(Boolean).map(w=>w[0]).join('').toUpperCase().slice(0,3))||'ANON';
+  const ts=fmtT(usedMs).replace(':','');
+  const code=`SNOW-${init}-${pct}-${ts}`;
+  const ms=S.mistakes.map(m=>`<li><span class="tag">${m.topic}</span><div>${m.html}</div>
+    <div class="small">You answered: ${m.given.map(esc).join(', ')} &nbsp;\u00b7&nbsp; Correct answer: ${m.ansHTML}</div><div class="small">${m.sol}</div></li>`).join('');
+  app.innerHTML=`<section class="card" style="--accent:#1b9a57">${hud(false)}
+  <div class="big">\ud83d\udeaa\u27a1\ufe0f\u2603\ufe0f</div>
+  <h1 class="center">${S.name?esc(S.name)+', you':'You'} escaped!</h1>
+  <p class="lead center">The front door swings open and the snow is falling. ${bus}</p>
+  <div class="stats">
+   <div class="stat"><b>${fmtT(usedMs)}</b><span>${S.timer?'Escape time (hints included)':'Time played'}</span></div>
+   <div class="stat"><b>${pct}%</b><span>Correct on the first try (${first}/${total})</span></div>
+   <div class="stat"><b>${S.hints}</b><span>Hints used</span></div></div>
+  <h2>How you did by topic</h2>${bars}
+  <h2>Show your teacher</h2><div class="code">${esc(code)}</div>
+  <h2>Problems to review</h2>
+  ${S.mistakes.length?`<details open><summary>${S.mistakes.length} problem${S.mistakes.length>1?'s':''} gave you trouble. Look at how each one works.</summary><ul class="mistakes">${ms}</ul></details>`
+    :'<p class="lead">No misses at all. Perfect escape! \ud83c\udf89</p>'}
+  <div class="row2" style="margin-top:20px"><button class="btn" id="again">Play again (new problems) \u21bb</button><button class="btn ghost" id="print">Print this page</button></div></section>`;
+  updateClock();
+  $('#again').onclick=()=>{reset();renderStart()};
+  $('#print').onclick=()=>window.print();
+  confetti();
+}
+
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(let i=0;i<46;i++){
+    const c=document.createElement('span');c.className='confetti';c.textContent=pick(['\u2744\ufe0f','\ud83c\udf89','\u2b50','\ud83d\udd11','\u2603\ufe0f']);
+    c.style.left=Math.random()*100+'vw';c.style.setProperty('--dx',(Math.random()*160-80)+'px');
+    c.style.animationDuration=(2.5+Math.random()*2.5)+'s';c.style.animationDelay=(Math.random()*1.2)+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),7500);
+  }
+}
+
+function togglePause(){
+  if(S.screen!=='problem')return;
+  S.paused=!S.paused;S.last=Date.now();
+  let o=$('#pause');
+  if(S.paused){
+    o=document.createElement('div');o.id='pause';o.className='overlay';
+    o.innerHTML='<div class="pbox"><h2>Paused</h2><p>The clock is stopped.</p><button class="btn" id="resume">Resume \u25b6</button></div>';
+    document.body.appendChild(o);$('#resume').onclick=togglePause;$('#resume').focus();
+  }else if(o){o.remove();const i=$('#inp');if(i&&!i.disabled)i.focus()}
+}
+
+/* ---------- falling snow ---------- */
+(function snow(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const s=document.getElementById('snow');
+  for(let i=0;i<45;i++){
+    const f=document.createElement('span');f.className='flake';f.textContent=pick(['\u2744','\u2745','\u2746','\u2022']);
+    f.style.left=Math.random()*100+'%';f.style.fontSize=(8+Math.random()*16)+'px';
+    f.style.animationDuration=(9+Math.random()*12)+'s';f.style.animationDelay=(-Math.random()*20)+'s';
+    s.appendChild(f);
+  }
+})();
+
+renderStart();
+})();
+</script>
+</body>
+</html>
